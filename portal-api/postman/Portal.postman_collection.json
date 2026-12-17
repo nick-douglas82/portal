@@ -1,0 +1,269 @@
+{
+  "info": {
+    "_postman_id": "7f48d1d3-44b5-4d1d-9e6d-2a9c4b1f7e63",
+    "name": "Portal Laravel API",
+    "description": "Requests for the Portal Laravel API using Laravel Sanctum's first-party SPA cookie authentication. Run Authentication / Get CSRF cookie before Login so Postman can store the XSRF-TOKEN and laravel-session cookies.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "api_url",
+      "value": "http://api.portal.test:8080"
+    },
+    {
+      "key": "frontend_origin",
+      "value": "http://portal.test:5173"
+    },
+    {
+      "key": "user_email",
+      "value": ""
+    },
+    {
+      "key": "user_password",
+      "value": ""
+    },
+    {
+      "key": "xsrf_token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "description": "Laravel Sanctum first-party SPA cookie authentication. Run Get CSRF cookie before Login. Postman must have cookie persistence enabled so the XSRF-TOKEN and laravel-session cookies are retained between requests.",
+      "item": [
+        {
+          "name": "Get CSRF cookie",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              }
+            ],
+            "description": "Run this request first. Laravel sets the XSRF-TOKEN cookie, which the post-response script URL-decodes into the xsrf_token collection variable. Postman also stores the cookie in its cookie jar for subsequent requests.",
+            "url": {
+              "raw": "{{api_url}}/sanctum/csrf-cookie",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "sanctum",
+                "csrf-cookie"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const xsrfToken = pm.cookies.get('XSRF-TOKEN');",
+                  "",
+                  "pm.test('XSRF-TOKEN cookie is available', function () {",
+                  "    pm.expect(xsrfToken, 'XSRF-TOKEN cookie').to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "if (xsrfToken) {",
+                  "    pm.collectionVariables.set('xsrf_token', decodeURIComponent(xsrfToken));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Run Get CSRF cookie before this request. Login uses the decoded XSRF-TOKEN header and the cookie jar's XSRF-TOKEN cookie and laravel-session cookie; it does not use bearer tokens.",
+            "url": {
+              "raw": "{{api_url}}/login",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const xsrfCookie = pm.cookies.get('XSRF-TOKEN');",
+                  "",
+                  "if (xsrfCookie) {",
+                  "    pm.collectionVariables.set('xsrf_token', decodeURIComponent(xsrfCookie));",
+                  "}",
+                  "",
+                  "const xsrfToken = pm.collectionVariables.get('xsrf_token');",
+                  "",
+                  "if (!xsrfToken) {",
+                  "    throw new Error('Run Get CSRF cookie before Login.');",
+                  "}",
+                  "",
+                  "",
+                  "pm.request.headers.upsert({",
+                  "    key: 'X-XSRF-TOKEN',",
+                  "    value: xsrfToken || ''",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeds', function () {",
+                  "    pm.expect([200, 204]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              }
+            ],
+            "description": "Returns the authenticated user from the laravel-session cookie saved by Postman's cookie jar after Login.",
+            "url": {
+              "raw": "{{api_url}}/api/user",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "api",
+                "user"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Current user returns HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Current user contains an email property', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('email');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              }
+            ],
+            "description": "Logs out the current session. Run Login first; the stored laravel-session cookie is sent by Postman's cookie jar and the stored XSRF token is sent in the request header.",
+            "url": {
+              "raw": "{{api_url}}/logout",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const xsrfCookie = pm.cookies.get('XSRF-TOKEN');",
+                  "",
+                  "if (xsrfCookie) {",
+                  "    pm.collectionVariables.set('xsrf_token', decodeURIComponent(xsrfCookie));",
+                  "}",
+                  "",
+                  "const xsrfToken = pm.collectionVariables.get('xsrf_token');",
+                  "",
+                  "if (!xsrfToken) {",
+                  "    throw new Error('Run Get CSRF cookie before Logout.');",
+                  "}",
+                  "",
+                  "",
+                  "pm.request.headers.upsert({",
+                  "    key: 'X-XSRF-TOKEN',",
+                  "    value: xsrfToken || ''",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logout succeeds', function () {",
+                  "    pm.expect([200, 204]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
