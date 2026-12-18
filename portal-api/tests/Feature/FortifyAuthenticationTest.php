@@ -25,10 +25,31 @@ class FortifyAuthenticationTest extends TestCase
             ->assertHeaderMissing('Location');
     }
 
+    public function test_unauthenticated_user_endpoint_returns_401(): void
+    {
+        $this->getJson('/api/user')->assertUnauthorized();
+    }
+
+    public function test_authenticated_user_endpoint_returns_the_user_resource(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->getJson('/api/user');
+
+        $response
+            ->assertOk()
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.name', $user->name)
+            ->assertJsonPath('data.email', $user->email);
+    }
+
     public function test_logout_returns_no_content(): void
     {
-        $this->actingAs(User::factory()->create())
-            ->post('/logout')
-            ->assertNoContent();
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/logout');
+
+        $response->assertNoContent();
+        $this->getJson('/api/user')->assertUnauthorized();
     }
 }
