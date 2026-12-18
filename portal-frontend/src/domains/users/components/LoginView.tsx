@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import axios from 'axios'
 
-import { currentUserQueryKey, currentUserQueryOptions, login } from '../auth'
+import { useLoginMutation } from '../mutations/login'
 
 type ValidationErrorResponse = {
   message?: string
@@ -12,22 +11,18 @@ type ValidationErrorResponse = {
 
 export function LoginView() {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
+  const loginMutation = useLoginMutation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setErrorMessage(null)
-    setIsSubmitting(true)
 
     try {
-      await login({ email, password, remember })
-      await queryClient.invalidateQueries({ queryKey: currentUserQueryKey })
-      await queryClient.fetchQuery(currentUserQueryOptions())
+      await loginMutation.mutateAsync({ email, password, remember })
       await navigate({ to: '/dashboard' })
     } catch (error) {
       if (axios.isAxiosError<ValidationErrorResponse>(error)) {
@@ -44,8 +39,6 @@ export function LoginView() {
       } else {
         setErrorMessage('Unable to sign in right now. Please try again.')
       }
-    } finally {
-      setIsSubmitting(false)
     }
   }
 
@@ -82,8 +75,8 @@ export function LoginView() {
           Remember me
         </label>
         {errorMessage && <p role="alert">{errorMessage}</p>}
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in…' : 'Sign in'}
+        <button type="submit" disabled={loginMutation.isPending}>
+          {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
     </main>

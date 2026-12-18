@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Outlet } from '@tanstack/react-router'
+import { Outlet, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
 import axios from 'axios'
 
-import { currentUserQueryKey, logout } from '../auth'
+import { logout } from '../../domains/users/api'
+import { currentUserQueryKey } from '../../domains/users/queries/current-user'
 
 export function ApplicationLayout() {
   const navigate = useNavigate()
