@@ -112,7 +112,7 @@ function reconcile(job: Job, allowClosed = false): Job {
   requireCondition(issue.state === "OPEN" || allowClosed, "Issue is closed. Inspect its status before continuing.");
   if (job.revision && specificationRevision(issue) !== job.revision) {
     draftIfOpen(job);
-    const revised = store.save(specify({ ...job, paused: false }, specificationRevision(issue)));
+    const revised = store.save({ ...specify({ ...job, paused: false }, specificationRevision(issue)), paused: job.paused });
     throw new Error("Specification changed. New approval required: " + approvalText(revised.revision!));
   }
   if (job.approval && !findApproval(job, readComments(job.issue))) {
@@ -125,6 +125,12 @@ function reconcile(job: Job, allowClosed = false): Job {
     if (job.validation && job.validation.commit !== git(["rev-parse", "HEAD"], path) && !job.blocked) {
       draftIfOpen(job);
       return store.save(invalidateEvidence(job));
+    }
+    if (job.stage === "awaiting-merge-approval" && job.pullRequest && job.validation) {
+      const pullRequest = readPullRequest(job.pullRequest);
+      verifyPullRequest(job, pullRequest, job.validation.commit);
+      requireCondition(pullRequest.state === "OPEN" || pullRequest.state === "MERGED", "Existing PR was closed without merging.");
+      if (pullRequest.state === "OPEN") requireCondition(pullRequest.isDraft !== job.ready, "PR draft status differs from local state. Inspect before continuing.");
     }
   }
   return job;
@@ -244,6 +250,7 @@ function execute(command: string, argumentsList: string[]): void {
       requireCondition(!existsSync(path), "Worktree path already exists. Inspect before recovery.");
       mkdirSync(dirname(path), { recursive: true });
       requireCondition(realpathSync(dirname(path)) === dirname(path), "Worktree parent must not be a symlink.");
+      requireCondition(!git(["ls-remote", "--heads", "origin", "refs/heads/" + branch]), "Remote issue branch already exists. Inspect before recovery.");
       git(["fetch", "origin", "refs/heads/" + baseBranch + ":refs/remotes/origin/" + baseBranch]);
       const base = git(["rev-parse", "refs/remotes/origin/" + baseBranch]);
       git(["worktree", "add", "-b", branch, path, base]);

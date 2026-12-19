@@ -44,7 +44,7 @@ Three remediation attempts are allowed after the initial failure; a fourth faile
 
 ## Disposable smoke test
 
-After this foundation is available in the primary checkout:
+Use a separate disposable clone as the primary checkout for this smoke test, so an intentionally unmerged job cannot occupy your real workspace's single active-job slot. After the foundation is available in that clone:
 
 1. Create a disposable GitHub issue for a small factory-only change. Run start and spec. Confirm worktree creation fails without approval. Post the exact approval comment yourself.
 2. Run worktree. Verify the primary checkout is untouched. In the returned worktree, make the approved factory-only change, install dev tooling with `cd factory && bun install --no-save`, and commit the change.
