@@ -1,0 +1,325 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { JobStore } from "./store.ts";
+import {
+  approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob,
+  invalidateEvidence, markReady, recordReview, recordValidation, requireActive,
+  requireApproval, requireCondition, requirePassingEvidence, requiredRoles, specify,
+  type Evidence, type Job, type Mode, type Role, type Verdict,
+} from "./workflow.ts";
+import {
+  approvalText, baseBranch, findApproval, isFactoryOnly, owner, repository,
+  specificationRevision, verifyPullRequest, type Issue, type IssueComment, type PullRequest,
+} from "./github.ts";
+
+const root = realpathSync(resolve(import.meta.dir, ".."));
+const store = new JobStore(join(root, ".portal-factory"));
+
+function run(command: string, argumentsList: string[], directory = root): string {
+  const result = spawnSync(command, argumentsList, { cwd: directory, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+  if (result.error || result.status !== 0) {
+    throw new Error(command + " " + argumentsList.slice(0, 2).join(" ") + " failed: " + (result.error?.message ?? result.stderr.trim() ?? "Unknown failure"));
+  }
+  return result.stdout;
+}
+
+function git(argumentsList: string[], directory = root): string { return run("git", argumentsList, directory).trim(); }
+function github(argumentsList: string[]): string { return run("gh", argumentsList); }
+function githubJson<Result>(argumentsList: string[]): Result { return JSON.parse(github(argumentsList)) as Result; }
+
+function verifyPrimary(): void {
+  requireCondition(git(["rev-parse", "--show-toplevel"]) === root
+    && realpathSync(resolve(root, git(["rev-parse", "--git-common-dir"]))) === realpathSync(join(root, ".git")),
+    "Run the factory from the primary Portal checkout.");
+  requireCondition(git(["rev-parse", "--git-dir"]) === ".git", "Factory commands must not run from an issue worktree.");
+  verifyOrigin(root);
+}
+
+function verifyOrigin(directory: string): void {
+  const allowed = ["https://github.com/" + repository, "https://github.com/" + repository + ".git", "git@github.com:" + repository + ".git", "ssh://git@github.com/" + repository + ".git"];
+  requireCondition(allowed.includes(git(["remote", "get-url", "origin"], directory))
+    && allowed.includes(git(["remote", "get-url", "--push", "origin"], directory)), "Unexpected origin fetch or push URL.");
+}
+
+function verifyAuthentication(): void {
+  github(["auth", "status", "--hostname", "github.com"]);
+  requireCondition(github(["api", "--hostname", "github.com", "user", "--jq", ".login"]).trim() === owner, "Authenticate GitHub CLI as the Portal owner.");
+}
+
+function readIssue(number: number): Issue {
+  const issue = githubJson<Issue>(["issue", "view", String(number), "--repo", repository, "--json", "number,title,body,state"]);
+  requireCondition(issue.number === number && ["OPEN", "CLOSED"].includes(issue.state), "Unexpected issue response.");
+  return issue;
+}
+
+function readComments(number: number): IssueComment[] {
+  const pages = githubJson<IssueComment[][]>(["api", "--hostname", "github.com", "--paginate", "--slurp", "repos/" + repository + "/issues/" + number + "/comments?per_page=100"]);
+  requireCondition(Array.isArray(pages) && pages.every(Array.isArray), "Unexpected issue comments response.");
+  return pages.flat();
+}
+
+function issueComment(number: number, body: string): void {
+  github(["issue", "comment", String(number), "--repo", repository, "--body", body]);
+}
+
+function readPullRequest(number: number): PullRequest {
+  return githubJson<PullRequest>(["pr", "view", String(number), "--repo", repository, "--json", "number,state,headRefName,headRefOid,baseRefName,isCrossRepository,isDraft,mergedBy,url"]);
+}
+
+function requirePonytail(): void {
+  const candidates = [
+    process.env.PORTAL_PONYTAIL_SKILL,
+    join(homedir(), ".agents/skills/ponytail-review/SKILL.md"),
+    join(homedir(), ".codex/skills/ponytail-review/SKILL.md"),
+    join(root, ".agents/skills/ponytail-review/SKILL.md"),
+  ];
+  requireCondition(candidates.some(path => path && existsSync(path) && /^name:\s*["']?ponytail-review["']?\s*$/m.test(readFileSync(path, "utf8"))), "Ponytail review skill not found. Set PORTAL_PONYTAIL_SKILL to the installed ponytail-review/SKILL.md.");
+}
+
+function worktreePath(issue: number): string { return join(dirname(root), "portal-worktrees", "issue-" + issue); }
+function branchName(issue: number): string { return "factory/issue-" + issue; }
+
+function verifyWorktree(job: Job): string {
+  requireCondition(job.worktree, "No issue worktree.");
+  const { path, branch, base } = job.worktree;
+  requireCondition(path === worktreePath(job.issue) && branch === branchName(job.issue) && existsSync(path), "Unexpected or missing worktree.");
+  requireCondition(realpathSync(path) === path && git(["rev-parse", "--show-toplevel"], path) === path
+    && realpathSync(resolve(path, git(["rev-parse", "--git-common-dir"], path))) === realpathSync(join(root, ".git"))
+    && git(["branch", "--show-current"], path) === branch, "Worktree identity changed.");
+  verifyOrigin(path);
+  git(["merge-base", "--is-ancestor", base, "HEAD"], path);
+  return path;
+}
+
+function cleanCommit(job: Job): string {
+  const path = verifyWorktree(job);
+  requireCondition(!git(["status", "--porcelain", "--untracked-files=all"], path), "Commit all intended changes before validation or review.");
+  return git(["rev-parse", "HEAD"], path);
+}
+
+function draftIfOpen(job: Job): void {
+  if (!job.pullRequest) return;
+  const pullRequest = readPullRequest(job.pullRequest);
+  requireCondition(pullRequest.state === "OPEN", "Existing PR is no longer open. Inspect it before continuing.");
+  requireCondition(pullRequest.headRefName === branchName(job.issue) && pullRequest.baseRefName === baseBranch && !pullRequest.isCrossRepository, "Unexpected existing PR.");
+  if (!pullRequest.isDraft) github(["pr", "ready", String(job.pullRequest), "--undo", "--repo", repository]);
+}
+
+function reconcile(job: Job, allowClosed = false): Job {
+  const issue = readIssue(job.issue);
+  requireCondition(issue.state === "OPEN" || allowClosed, "Issue is closed. Inspect its status before continuing.");
+  if (job.revision && specificationRevision(issue) !== job.revision) {
+    draftIfOpen(job);
+    const revised = store.save({ ...specify({ ...job, paused: false }, specificationRevision(issue)), paused: job.paused });
+    throw new Error("Specification changed. New approval required: " + approvalText(revised.revision!));
+  }
+  if (job.approval && !findApproval(job, readComments(job.issue))) {
+    draftIfOpen(job);
+    store.save({ ...job, stage: "awaiting-spec-approval", approval: null, approvalRequestedAt: new Date().toISOString(), validation: null, reviews: {}, ready: false });
+    throw new Error("Approval is missing or edited. Obtain a fresh human approval.");
+  }
+  if (job.worktree) {
+    const path = verifyWorktree(job);
+    if (job.validation && job.validation.commit !== git(["rev-parse", "HEAD"], path) && !job.blocked) {
+      draftIfOpen(job);
+      return store.save(invalidateEvidence(job));
+    }
+    if (job.stage === "awaiting-merge-approval" && job.pullRequest && job.validation) {
+      const pullRequest = readPullRequest(job.pullRequest);
+      verifyPullRequest(job, pullRequest, job.validation.commit);
+      requireCondition(pullRequest.state === "OPEN" || pullRequest.state === "MERGED", "Existing PR was closed without merging.");
+      if (pullRequest.state === "OPEN") requireCondition(pullRequest.isDraft !== job.ready, "PR draft status differs from local state. Inspect before continuing.");
+    }
+  }
+  return job;
+}
+
+function evidence(commit: string, verdict: Verdict, summary: string): Evidence {
+  requireCondition(summary.trim(), "Evidence summary is required.");
+  return { commit, verdict, summary, recordedAt: new Date().toISOString() };
+}
+
+function requireFactoryScope(job: Job): void {
+  const path = verifyWorktree(job);
+  const paths = run("git", ["diff", "--no-renames", "--name-only", "-z", job.worktree!.base, "HEAD"], path).split("\0").filter(Boolean);
+  requireCondition(isFactoryOnly(paths), "Phase 1 supports factory-only changes. Application validation and isolated test resources are not yet implemented.");
+}
+
+function prepare(job: Job): Job {
+  const commit = cleanCommit(job);
+  requireFactoryScope(job);
+  requirePassingEvidence(job, commit);
+  requirePonytail();
+  const path = verifyWorktree(job);
+  draftIfOpen(job);
+  const existing = githubJson<{ number: number }[]>(["pr", "list", "--repo", repository, "--head", job.worktree!.branch, "--state", "all", "--json", "number"]);
+  requireCondition(existing.length <= 1, "Multiple PRs for this branch. Inspect manually.");
+  if (existing.length) {
+    const existingPullRequest = readPullRequest(existing[0]!.number);
+    requireCondition(existingPullRequest.state === "OPEN" && existingPullRequest.isDraft && existingPullRequest.headRefName === job.worktree!.branch && existingPullRequest.baseRefName === baseBranch && !existingPullRequest.isCrossRepository && (job.pullRequest === null || job.pullRequest === existingPullRequest.number), "Existing PR is not the expected draft. Inspect manually.");
+  }
+  git(["push", "origin", "HEAD:refs/heads/" + job.worktree!.branch], path);
+  const body = [
+    "Closes #" + job.issue,
+    "Approved specification: " + job.revision,
+    "Validated commit: " + commit,
+    "Validation: " + job.validation!.summary,
+    ...requiredRoles(job.mode).map(role => role + ": " + job.reviews[role]!.summary),
+    "Human merge required. No deployment authorised.",
+  ].join("\n\n");
+  if (!existing.length) {
+    github(["pr", "create", "--repo", repository, "--base", baseBranch, "--head", job.worktree!.branch, "--draft", "--title", readIssue(job.issue).title, "--body", body]);
+  }
+  const matches = githubJson<{ number: number }[]>(["pr", "list", "--repo", repository, "--head", job.worktree!.branch, "--state", "all", "--json", "number"]);
+  requireCondition(matches.length === 1, "Unable to identify the issue PR.");
+  const pullRequest = readPullRequest(matches[0]!.number);
+  verifyPullRequest(job, pullRequest, commit);
+  requireCondition(pullRequest.state === "OPEN" && pullRequest.isDraft, "Expected an open draft PR.");
+  github(["pr", "edit", String(pullRequest.number), "--repo", repository, "--body", body]);
+  const next = store.save(attachPullRequest(job, pullRequest.number, commit));
+  issueComment(job.issue, "Factory draft PR: " + pullRequest.url + "\nValidated commit: " + commit + "\nAwaiting GitHub Actions and human merge.");
+  return next;
+}
+
+function execute(command: string, argumentsList: string[]): void {
+  const current = store.read();
+  if (command === "status") {
+    console.log(JSON.stringify(current ? { ...current, requiredReviews: requiredRoles(current.mode) } : null, null, 2));
+    return;
+  }
+  verifyAuthentication();
+  if (command === "start") {
+    const issueNumber = Number(argumentsList[0]);
+    const mode = (argumentsList[1] ?? "STANDARD") as Mode;
+    const job = createJob(issueNumber, mode, new Date().toISOString());
+    requireCondition(readIssue(issueNumber).state === "OPEN", "Issue must be open.");
+    console.log(store.start(job));
+    return;
+  }
+  requireCondition(current, "No active job. Start an issue first.");
+  if (command === "pause") {
+    requireCondition(current.stage !== "completed", "Job is completed.");
+    store.save({ ...current, paused: true });
+    return;
+  }
+  if (command === "cleanup") {
+    requireCondition(current.stage === "completed", "Only completed jobs can be cleaned up.");
+    if (current.worktree) {
+      const path = verifyWorktree(current);
+      const commit = cleanCommit(current);
+      const pullRequest = readPullRequest(current.pullRequest!);
+      verifyPullRequest(current, pullRequest, commit);
+      requireCondition(pullRequest.state === "MERGED" && pullRequest.mergedBy?.login === owner, "Human merge not verified.");
+      git(["worktree", "remove", path]);
+      store.save({ ...current, worktree: null });
+    }
+    return;
+  }
+  let job = reconcile(current, command === "complete");
+  if (command === "resume") {
+    requireCondition(job.stage !== "completed", "Job is completed.");
+    console.log(store.save({ ...job, paused: false }));
+    return;
+  }
+  requireCondition(!job.paused, "Resume the job first.");
+  if (command === "spec") {
+    const issue = readIssue(job.issue);
+    job = store.save(specify(job, specificationRevision(issue)));
+    requireCondition(job.stage === "awaiting-spec-approval", "This specification is already approved.");
+    const message = "Human approval required. Post this exact comment yourself on GitHub:\n\n" + approvalText(job.revision!);
+    issueComment(job.issue, message);
+    console.log(message);
+    return;
+  }
+  requireActive(job);
+  if (command === "worktree") {
+    requirePonytail();
+    run("codex", ["--version"]);
+    if (job.stage === "awaiting-spec-approval") {
+      const approval = findApproval(job, readComments(job.issue));
+      requireCondition(approval, "No matching human approval comment.");
+      job = store.save(approve(job, approval));
+    }
+    requireApproval(job);
+    requireCondition(job.stage === "implementation", "Worktree creation is only allowed during implementation.");
+    if (!job.worktree) {
+      const path = worktreePath(job.issue);
+      const branch = branchName(job.issue);
+      requireCondition(!existsSync(path), "Worktree path already exists. Inspect before recovery.");
+      mkdirSync(dirname(path), { recursive: true });
+      requireCondition(realpathSync(dirname(path)) === dirname(path), "Worktree parent must not be a symlink.");
+      requireCondition(!git(["ls-remote", "--heads", "origin", "refs/heads/" + branch]), "Remote issue branch already exists. Inspect before recovery.");
+      git(["fetch", "origin", "refs/heads/" + baseBranch + ":refs/remotes/origin/" + baseBranch]);
+      const base = git(["rev-parse", "refs/remotes/origin/" + baseBranch]);
+      git(["worktree", "add", "-b", branch, path, base]);
+      job = store.save(attachWorktree(job, { path, branch, base }));
+    }
+    console.log(verifyWorktree(job));
+    return;
+  }
+  requireApproval(job);
+  if (command === "validate") {
+    const commit = cleanCommit(job);
+    requireFactoryScope(job);
+    draftIfOpen(job);
+    job = store.save(beginValidation(job));
+    try {
+      const path = verifyWorktree(job);
+      const output = run("bun", ["run", "validate"], join(path, "factory"));
+      requireCondition(cleanCommit(job) === commit, "Validation changed the worktree.");
+      console.log(output);
+      store.save(recordValidation(job, evidence(commit, "pass", "bun run validate passed (tests and type checking).")));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      store.save(recordValidation(job, evidence(commit, "fail", message.slice(0, 4000))));
+      throw error;
+    }
+    return;
+  }
+  if (command === "review") {
+    const [role, verdict, ...summary] = argumentsList;
+    requireCondition(verdict === "pass" || verdict === "fail", "Use pass or fail.");
+    if (role === "ponytail") requirePonytail();
+    const commit = cleanCommit(job);
+    const next = store.save(recordReview(job, role as Role, evidence(commit, verdict, summary.join(" "))));
+    console.log(next);
+    return;
+  }
+  if (command === "prepare") { console.log(prepare(job)); return; }
+  if (command === "ready") {
+    const commit = cleanCommit(job);
+    requirePassingEvidence(job, commit);
+    requireCondition(job.pullRequest, "No PR.");
+    const pullRequest = readPullRequest(job.pullRequest);
+    verifyPullRequest(job, pullRequest, commit);
+    requireCondition(pullRequest.state === "OPEN", "PR is not open.");
+    const checks = githubJson<{ name: string; state: string; workflow: string }[]>(["pr", "checks", String(job.pullRequest), "--repo", repository, "--json", "name,state,workflow"]);
+    const factoryChecks = checks.filter(check => check.workflow === "Portal Factory" && check.name === "validate");
+    const next = markReady(job, commit, factoryChecks.length === 1 && factoryChecks[0]!.state === "SUCCESS" && checks.every(check => check.state === "SUCCESS" || check.state === "SKIPPED" || check.state === "NEUTRAL"));
+    verifyPullRequest(job, readPullRequest(job.pullRequest), commit);
+    if (pullRequest.isDraft) github(["pr", "ready", String(job.pullRequest), "--repo", repository]);
+    store.save(next);
+    console.log(pullRequest.url);
+    return;
+  }
+  if (command === "complete") {
+    const commit = cleanCommit(job);
+    requireCondition(job.pullRequest, "No PR.");
+    const pullRequest = readPullRequest(job.pullRequest);
+    verifyPullRequest(job, pullRequest, commit);
+    console.log(store.save(complete(job, commit, pullRequest.state === "MERGED" && pullRequest.mergedBy?.login === owner)));
+    return;
+  }
+  throw new Error("Unknown command. See factory/README.md.");
+}
+
+try {
+  verifyPrimary();
+  const [command = "status", ...argumentsList] = process.argv.slice(2);
+  store.withLock(() => execute(command, argumentsList));
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+}
