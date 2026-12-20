@@ -85,7 +85,9 @@ export function checkCommit(directory: string, base: string, commit: string): st
       const contract = join(backend, "contract/openapi.json");
       const expectedContract = fingerprint(contract);
       check("API dependencies", "composer", ["install", "--no-interaction", "--prefer-dist", "--no-progress"], backend);
-      check("API formatting", "php", ["vendor/bin/pint", "--test"], backend);
+      const changedPhp = paths.filter(path => path.startsWith("portal-api/") && path.endsWith(".php") && existsSync(join(source, path))).map(path => path.slice("portal-api/".length));
+      if (changedPhp.length) check("API changed-file formatting", "php", ["vendor/bin/pint", "--test", ...changedPhp], backend);
+      else console.log("API formatting not applicable: no PHP files changed.");
       check("API PHPUnit", "php", ["artisan", "test", "--no-interaction"], backend);
       check("API OpenAPI export", "composer", ["contract:export", "--no-interaction"], backend);
       requireCondition(fingerprint(contract) === expectedContract, "API OpenAPI snapshot is stale. Regenerate and commit it.");
@@ -100,7 +102,9 @@ export function checkCommit(directory: string, base: string, commit: string): st
       check("Frontend OpenAPI generation", "bun", ["run", "generate:api"], frontend);
       requireCondition(fingerprint(generated) === expectedGenerated, "Generated frontend types are stale.");
       check("Frontend lint", "bun", ["run", "lint"], frontend);
-      check("Frontend formatting", "bun", ["run", "format:check"], frontend);
+      const changedFrontend = paths.filter(path => path.startsWith("portal-frontend/") && existsSync(join(source, path))).map(path => "./" + path.slice("portal-frontend/".length));
+      if (changedFrontend.length) check("Frontend changed-file formatting", "bun", ["run", "prettier", "--check", "--ignore-unknown", ...changedFrontend], frontend);
+      else console.log("Frontend formatting not applicable: no frontend files changed.");
       const manifest = JSON.parse(readFileSync(join(frontend, "package.json"), "utf8")) as { scripts?: Record<string, string> };
       if (manifest.scripts?.test) check("Frontend tests", "bun", ["run", "test"], frontend);
       else console.log("No frontend test script is configured; independent testing review must address coverage.");

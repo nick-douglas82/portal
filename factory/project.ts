@@ -2,7 +2,7 @@ import { requireCondition, type Job } from "./workflow.ts";
 import { owner, repository } from "./github.ts";
 
 type Github = <Result>(argumentsList: string[]) => Result;
-type Project = { id: string; number: number };
+type Project = { id: string; number: number; title?: string };
 type ProjectField = { id: string; name: string; options?: { id: string; name: string }[] };
 
 export function projectStatus(job: Pick<Job, "stage">): string {
@@ -17,6 +17,16 @@ export function configureProject(github: Github, number: number): Project {
   requireCondition(project.number === number && project.id, "Project not found.");
   readStatusField(github, number);
   return project;
+}
+
+export function initializeProject(github: Github, number?: number): Project {
+  if (number !== undefined) return configureProject(github, number);
+  const result = github<{ projects: Project[]; totalCount: number }>(["project", "list", "--owner", owner, "--limit", "100", "--format", "json"]);
+  requireCondition(result.projects.length >= result.totalCount, "Project list truncated. Select an explicit project number.");
+  const matches = result.projects.filter(project => project.title === "Portal Factory");
+  requireCondition(matches.length <= 1, "Multiple Portal Factory projects. Select an explicit project number.");
+  const project = matches[0] ?? github<Project>(["project", "create", "--owner", owner, "--title", "Portal Factory", "--format", "json"]);
+  return configureProject(github, project.number);
 }
 
 function readStatusField(github: Github, number: number): ProjectField {

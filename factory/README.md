@@ -8,7 +8,7 @@ From the primary Portal checkout on your Mac:
 
 - Use a current Codex release with native subagents, trust the repository's project configuration, and install Bun 1.3.5, Git, GitHub CLI, PHP 8.5 with SQLite support and Composer 2. PHP and Composer are needed for backend validation; a normal Sail database is not used.
 - Authenticate GitHub CLI as the repository owner, with GitHub Projects access (`gh auth refresh -h github.com -s project`).
-- Create or select a GitHub Project owned by Nick with the default Status options Todo, In Progress and Done. Set `PORTAL_PROJECT_NUMBER` to its number in the shell that runs Codex. Check with `bun factory/cli.ts project-check`.
+- Run `bun factory/cli.ts project-init` once to create or reuse the Portal Factory GitHub Project and link it to the repository. An existing project can be selected with `project-init NUMBER`. It needs the default Status options Todo, In Progress and Done. The project number is saved locally; `PORTAL_PROJECT_NUMBER` can override it. Check with `bun factory/cli.ts project-check`.
 - Install the existing Ponytail skill. `bun factory/cli.ts ponytail-path` locates it; set `PORTAL_PONYTAIL_SKILL` to the absolute SKILL.md path if needed.
 - In repository settings, protect main with a ruleset requiring pull requests, the **Portal Factory / validate** status check, up-to-date branches, and no force pushes or deletions. Avoid an agent bypass account; use a separate human identity for merge and approval if you need an enforceable security boundary. This branch does not modify GitHub settings.
 - The factory uses Bun and pinned development dependencies only, with no runtime dependencies. Run `cd factory && bun install --no-save && bun run validate` for its unit tests. Return to the repository root afterwards.
@@ -20,6 +20,7 @@ Ask Codex from the root: **Use Portal Factory to implement [requirement].** Code
 | Command (prefix with `bun factory/cli.ts`) | Purpose |
 | --- | --- |
 | `status` | Inspect active job and required reviews |
+| `project-init [NUMBER]` | Create or select and link a GitHub Project |
 | `project-check` | Verify configured GitHub Project |
 | `ponytail-path` | Locate the actual installed review skill |
 | `start ISSUE STANDARD` | Reserve an open issue (QUICK/DEEP also supported) |
@@ -42,9 +43,9 @@ Backend and frontend developer agents operate only on assigned paths; architectu
 Local and GitHub Actions validation use `factory/checks.ts`. A Git archive of the exact commit is extracted to a disposable directory. Dependencies, temporary HOME, SQLite and generated files live there rather than in the normal Portal environment. No existing application .env, credentials, cached config, Postgres, Redis or Sail volumes are imported. Application code is assumed trusted after specification approval; this is resource isolation, not a hostile-code sandbox. A fresh temp directory is removed on exit.
 
 - Factory: Bun tests and TypeScript checking.
-- Backend: Composer locked dependencies, Pint, PHPUnit using SQLite, regenerate and compare Scramble contract.
-- Frontend (and backend contract consumer): Bun locked dependencies, compare API and frontend OpenAPI snapshots, regenerate and compare types, Oxlint, Prettier, existing test script if configured, TypeScript/build. The current frontend has no test script; independent testing reviewer must block behavior changes with inadequate coverage, rather than pretending tests passed. Add approved test tooling as part of the first feature needing it.
-- Unknown paths block until explicitly classified. Changes to the validation implementation or workflow additionally exercise both applications. The exact same required status check runs for factory and application PRs.
+- Backend: Composer locked dependencies, Pint for changed PHP files, PHPUnit using SQLite, regenerate and compare Scramble contract.
+- Frontend (and backend contract consumer): Bun locked dependencies, compare API and frontend OpenAPI snapshots, regenerate and compare types, Oxlint, Prettier for changed files, existing test script if configured, TypeScript/build. The current frontend has no test script; independent testing reviewer must block behavior changes with inadequate coverage, rather than pretending tests passed. Add approved test tooling as part of the first feature needing it.
+- Unknown paths block until explicitly classified. Changes to the validation implementation or workflow additionally exercise both applications. Formatting is scoped to changed files (the existing main branch has unrelated Pint issues); untouched files are not rewritten. The exact same required status check runs for factory and application PRs.
 
 ## Dashboard and interrupted work
 

@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { configureProject, syncProject } from "./project.ts";
+import { configureProject, initializeProject, syncProject } from "./project.ts";
 import { changedScope, checkCommit } from "./checks.ts";
 import { JobStore } from "./store.ts";
 import {
@@ -191,6 +191,14 @@ function execute(command: string, argumentsList: string[]): void {
   }
   if (command === "ponytail-path") { console.log(requirePonytail()); return; }
   verifyAuthentication();
+  if (command === "project-init") {
+    requireCondition(!current || current.stage === "completed", "Do not change Project configuration during an active job.");
+    const project = initializeProject(githubJson, argumentsList[0] === undefined ? undefined : Number(argumentsList[0]));
+    github(["project", "link", String(project.number), "--owner", owner, "--repo", repository]);
+    writeFileSync(join(root, ".portal-factory/project.json"), JSON.stringify({ number: project.number }) + "\n", { mode: 0o600 });
+    console.log(project);
+    return;
+  }
   if (command === "project-check") {
     console.log(configureProject(githubJson, projectNumber()));
     return;
@@ -327,8 +335,11 @@ function execute(command: string, argumentsList: string[]): void {
 }
 
 function projectNumber(): number {
-  const number = Number(process.env.PORTAL_PROJECT_NUMBER);
-  requireCondition(Number.isSafeInteger(number) && number > 0, "Set PORTAL_PROJECT_NUMBER to your Portal GitHub Project number.");
+  const path = join(root, ".portal-factory/project.json");
+  const configured: unknown = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
+  const saved = typeof configured === "object" && configured !== null && "number" in configured ? configured.number : undefined;
+  const number = Number(process.env.PORTAL_PROJECT_NUMBER ?? saved);
+  requireCondition(Number.isSafeInteger(number) && number > 0, "Run project-init or set PORTAL_PROJECT_NUMBER.");
   return number;
 }
 
