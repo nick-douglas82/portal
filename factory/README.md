@@ -11,7 +11,7 @@ From the primary Portal checkout on your Mac:
 - Run `bun factory/cli.ts project-init` once to create or reuse the Portal Factory GitHub Project and link it to the repository. An existing project can be selected with `project-init NUMBER`. It needs the default Status options Todo, In Progress and Done. The project number is saved locally; `PORTAL_PROJECT_NUMBER` can override it. Check with `bun factory/cli.ts project-check`.
 - Install the existing Ponytail skill. `bun factory/cli.ts ponytail-path` locates it; set `PORTAL_PONYTAIL_SKILL` to the absolute SKILL.md path if needed.
 - In repository settings, protect main with a ruleset requiring pull requests, the **Portal Factory / validate** status check, up-to-date branches, and no force pushes or deletions. Avoid an agent bypass account; use a separate human identity for merge and approval if you need an enforceable security boundary. This branch does not modify GitHub settings.
-- The factory uses Bun and pinned development dependencies only, with no runtime dependencies. Run `cd factory && bun install --no-save && bun run validate` for its unit tests. Return to the repository root afterwards.
+- The factory uses Bun and locked development dependencies only, with no runtime dependencies. Run `cd factory && bun install --frozen-lockfile && bun run validate` for its unit tests. Return to the repository root afterwards.
 
 ## Usage
 

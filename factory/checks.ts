@@ -77,10 +77,7 @@ export function checkCommit(directory: string, base: string, commit: string): st
       checks.push(label);
     }
     const factory = join(source, "factory");
-    check("Factory dependencies", "bun", ["install", ...(existsSync(join(factory, "bun.lock")) ? ["--frozen-lockfile"] : ["--save-text-lockfile"])], factory);
-    if (process.env.GITHUB_ACTIONS === "true" && !existsSync(join(directory, "factory/bun.lock"))) {
-      console.log("FACTORY_LOCK_START\n" + readFileSync(join(factory, "bun.lock"), "utf8") + "FACTORY_LOCK_END");
-    }
+    check("Factory dependencies", "bun", ["install", "--frozen-lockfile"], factory);
     check("Factory tests and type checking", "bun", ["run", "validate"], factory);
     if (scope === "backend" || scope === "full-stack") {
       const backend = join(source, "portal-api");
@@ -110,7 +107,10 @@ export function checkCommit(directory: string, base: string, commit: string): st
       else console.log("Frontend formatting not applicable: no frontend files changed.");
       const manifest = JSON.parse(readFileSync(join(frontend, "package.json"), "utf8")) as { scripts?: Record<string, string> };
       if (manifest.scripts?.test) check("Frontend tests", "bun", ["run", "test"], frontend);
-      else console.log("No frontend test script is configured; independent testing review must address coverage.");
+      else {
+        console.log("No frontend test script is configured; independent testing review must address coverage.");
+        checks.push("Frontend tests: not configured (not run)");
+      }
       check("Frontend type checking and build", "bun", ["run", "build"], frontend);
     }
     return checks.join("; ");
