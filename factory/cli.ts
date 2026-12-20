@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { configureProject, syncProject } from "./project.ts";
+import { changedScope, checkCommit } from "./checks.ts";
 import { JobStore } from "./store.ts";
 import {
   approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob,
@@ -10,7 +12,7 @@ import {
   type Evidence, type Job, type Mode, type Role, type Verdict,
 } from "./workflow.ts";
 import {
-  approvalText, baseBranch, findApproval, isFactoryOnly, owner, repository,
+  approvalText, baseBranch, findApproval, owner, repository,
   specificationRevision, verifyPullRequest, type Issue, type IssueComment, type PullRequest,
 } from "./github.ts";
 
@@ -68,14 +70,18 @@ function readPullRequest(number: number): PullRequest {
   return githubJson<PullRequest>(["pr", "view", String(number), "--repo", repository, "--json", "number,state,headRefName,headRefOid,baseRefName,isCrossRepository,isDraft,mergedBy,url"]);
 }
 
-function requirePonytail(): void {
+function requirePonytail(): string {
   const candidates = [
     process.env.PORTAL_PONYTAIL_SKILL,
-    join(homedir(), ".agents/skills/ponytail-review/SKILL.md"),
-    join(homedir(), ".codex/skills/ponytail-review/SKILL.md"),
-    join(root, ".agents/skills/ponytail-review/SKILL.md"),
+    ...["ponytail-review", "ponytail"].flatMap(name => [
+      join(homedir(), ".agents/skills", name, "SKILL.md"),
+      join(homedir(), ".codex/skills", name, "SKILL.md"),
+      join(root, ".agents/skills", name, "SKILL.md"),
+    ]),
   ];
-  requireCondition(candidates.some(path => path && existsSync(path) && /^name:\s*["']?ponytail-review["']?\s*$/m.test(readFileSync(path, "utf8"))), "Ponytail review skill not found. Set PORTAL_PONYTAIL_SKILL to the installed ponytail-review/SKILL.md.");
+  const path = candidates.find(path => path && existsSync(path) && /^name:\s*["']?(?:ponytail-review|ponytail)["']?\s*$/m.test(readFileSync(path, "utf8")));
+  requireCondition(path, "Ponytail skill not found. Set PORTAL_PONYTAIL_SKILL to its installed SKILL.md.");
+  return realpathSync(path);
 }
 
 function worktreePath(issue: number): string { return join(dirname(root), "portal-worktrees", "issue-" + issue); }
@@ -141,15 +147,9 @@ function evidence(commit: string, verdict: Verdict, summary: string): Evidence {
   return { commit, verdict, summary, recordedAt: new Date().toISOString() };
 }
 
-function requireFactoryScope(job: Job): void {
-  const path = verifyWorktree(job);
-  const paths = run("git", ["diff", "--no-renames", "--name-only", "-z", job.worktree!.base, "HEAD"], path).split("\0").filter(Boolean);
-  requireCondition(isFactoryOnly(paths), "Phase 1 supports factory-only changes. Application validation and isolated test resources are not yet implemented.");
-}
-
 function prepare(job: Job): Job {
   const commit = cleanCommit(job);
-  requireFactoryScope(job);
+  requireCondition(job.scope === changedScope(verifyWorktree(job), job.worktree!.base, commit), "Validation scope is missing or stale.");
   requirePassingEvidence(job, commit);
   requirePonytail();
   const path = verifyWorktree(job);
@@ -166,7 +166,7 @@ function prepare(job: Job): Job {
     "Approved specification: " + job.revision,
     "Validated commit: " + commit,
     "Validation: " + job.validation!.summary,
-    ...requiredRoles(job.mode).map(role => role + ": " + job.reviews[role]!.summary),
+    ...requiredRoles(job.mode, job.scope).map(role => role + ": " + job.reviews[role]!.summary),
     "Human merge required. No deployment authorised.",
   ].join("\n\n");
   if (!existing.length) {
@@ -186,11 +186,22 @@ function prepare(job: Job): Job {
 function execute(command: string, argumentsList: string[]): void {
   const current = store.read();
   if (command === "status") {
-    console.log(JSON.stringify(current ? { ...current, requiredReviews: requiredRoles(current.mode) } : null, null, 2));
+    console.log(JSON.stringify(current ? { ...current, requiredReviews: requiredRoles(current.mode, current.scope) } : null, null, 2));
     return;
   }
+  if (command === "ponytail-path") { console.log(requirePonytail()); return; }
   verifyAuthentication();
+  if (command === "project-check") {
+    console.log(configureProject(githubJson, projectNumber()));
+    return;
+  }
+  if (command === "sync") {
+    requireCondition(current, "No active job.");
+    syncProject(githubJson, projectNumber(), current);
+    return;
+  }
   if (command === "start") {
+    configureProject(githubJson, projectNumber());
     const issueNumber = Number(argumentsList[0]);
     const mode = (argumentsList[1] ?? "STANDARD") as Mode;
     const job = createJob(issueNumber, mode, new Date().toISOString());
@@ -262,15 +273,15 @@ function execute(command: string, argumentsList: string[]): void {
   requireApproval(job);
   if (command === "validate") {
     const commit = cleanCommit(job);
-    requireFactoryScope(job);
+    const scope = changedScope(verifyWorktree(job), job.worktree!.base, commit);
     draftIfOpen(job);
-    job = store.save(beginValidation(job));
+    job = store.save(beginValidation(job, scope));
     try {
       const path = verifyWorktree(job);
-      const output = run("bun", ["run", "validate"], join(path, "factory"));
+      const output = checkCommit(path, job.worktree!.base, commit);
       requireCondition(cleanCommit(job) === commit, "Validation changed the worktree.");
       console.log(output);
-      store.save(recordValidation(job, evidence(commit, "pass", "bun run validate passed (tests and type checking).")));
+      store.save(recordValidation(job, evidence(commit, "pass", output)));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       store.save(recordValidation(job, evidence(commit, "fail", message.slice(0, 4000))));
@@ -315,10 +326,32 @@ function execute(command: string, argumentsList: string[]): void {
   throw new Error("Unknown command. See factory/README.md.");
 }
 
+function projectNumber(): number {
+  const number = Number(process.env.PORTAL_PROJECT_NUMBER);
+  requireCondition(Number.isSafeInteger(number) && number > 0, "Set PORTAL_PROJECT_NUMBER to your Portal GitHub Project number.");
+  return number;
+}
+
 try {
   verifyPrimary();
   const [command = "status", ...argumentsList] = process.argv.slice(2);
-  store.withLock(() => execute(command, argumentsList));
+  store.withLock(() => {
+    const updatesProject = ["start", "spec", "worktree", "validate", "review", "prepare", "ready", "pause", "resume", "complete", "cleanup"].includes(command);
+    if (updatesProject) projectNumber();
+    const previous = store.read();
+    try {
+      execute(command, argumentsList);
+    } catch (error) {
+      const current = store.read();
+      if (updatesProject && current && JSON.stringify(current) !== JSON.stringify(previous)) {
+        try { syncProject(githubJson, projectNumber(), current); }
+        catch (syncError) { console.error("Project sync failed; run sync after resolving: " + String(syncError)); }
+      }
+      throw error;
+    }
+    const current = store.read();
+    if (updatesProject && current) syncProject(githubJson, projectNumber(), current);
+  });
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

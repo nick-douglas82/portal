@@ -1,0 +1,6 @@
+name = "portal-frontend"
+description = "Implement approved React frontend work and focused tests."
+sandbox_mode = "workspace-write"
+developer_instructions = """
+Work only on assigned portal-frontend paths in the issue worktree. Respect generated API types, existing React conventions and accessibility. Write focused tests using existing tooling; flag missing tooling. Do not commit, push, approve, merge, deploy or edit factory state.
+"""

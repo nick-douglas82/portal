@@ -8,7 +8,7 @@ import {
   requirePassingEvidence, specify, type Evidence, type Job,
 } from "./workflow.ts";
 import { JobStore } from "./store.ts";
-import { approvalText, findApproval, isFactoryOnly, owner, specificationRevision, verifyPullRequest, type IssueComment, type PullRequest } from "./github.ts";
+import { approvalText, findApproval, owner, specificationRevision, verifyPullRequest, type IssueComment, type PullRequest } from "./github.ts";
 
 const now = "2026-01-01T12:00:00.000Z";
 const revision = "a".repeat(64);
@@ -127,12 +127,7 @@ describe("GitHub boundary data", () => {
     expect(() => verifyPullRequest(job, { ...pullRequest, isCrossRepository: true }, commit)).toThrow();
     expect(() => verifyPullRequest(job, { ...pullRequest, number: 5 }, commit)).toThrow();
   });
-  test("application or unknown paths cannot pass phase 1 scope", () => {
-    expect(isFactoryOnly(["factory/workflow.ts", ".github/workflows/portal-factory.yml"])).toBe(true);
-    expect(isFactoryOnly(["factory/workflow.ts", "portal-api/routes/api.php"])).toBe(false);
-    expect(isFactoryOnly(["portal-frontend/src/main.tsx"])).toBe(false);
-    expect(isFactoryOnly([])).toBe(false);
-  });
+
 });
 
 describe("persistent job state", () => {
@@ -172,5 +167,17 @@ describe("persistent job state", () => {
       store.save({ ...finished, worktree: null });
       expect(store.start(createJob(3, "QUICK", now)).issue).toBe(3);
     });
+  });
+});
+
+describe("application scope and review gates", () => {
+  test("frontend changes require an independent interface review", () => {
+    const job = recordValidation(beginValidation(implementation(), "frontend"), passing);
+    expect(requiredRoles(job.mode, job.scope)).toContain("ui-ux");
+    expect(() => requirePassingEvidence(job, commit)).toThrow();
+  });
+  test("full-stack QUICK still requires architecture and interface reviews", () => {
+    expect(requiredRoles("QUICK", "full-stack")).toContain("architecture");
+    expect(requiredRoles("QUICK", "full-stack")).toContain("ui-ux");
   });
 });

@@ -1,3 +1,5 @@
+import type { Scope } from "./scope.ts";
+
 export const stages = [
   "clarification", "awaiting-spec-approval", "implementation", "validation",
   "review", "remediation", "awaiting-merge-approval", "completed",
@@ -5,7 +7,7 @@ export const stages = [
 
 export type Stage = typeof stages[number];
 export type Mode = "QUICK" | "STANDARD" | "DEEP";
-export type Role = "code-quality" | "security" | "testing" | "ponytail" | "architecture";
+export type Role = "code-quality" | "security" | "testing" | "ponytail" | "architecture" | "ui-ux";
 export type Verdict = "pass" | "fail";
 export type Evidence = { commit: string; verdict: Verdict; summary: string; recordedAt: string };
 export type Approval = { revision: string; commentId: number; author: string };
@@ -19,6 +21,7 @@ export type Job = {
   approvalRequestedAt: string | null;
   approval: Approval | null;
   worktree: Worktree | null;
+  scope?: Scope;
   validation: Evidence | null;
   reviews: Partial<Record<Role, Evidence>>;
   remediationAttempts: number;
@@ -35,9 +38,10 @@ export function requireCondition(condition: unknown, message: string): asserts c
   if (!condition) throw new Error(message);
 }
 
-export function requiredRoles(mode: Mode): Role[] {
+export function requiredRoles(mode: Mode, scope: Scope = "factory"): Role[] {
   const roles: Role[] = ["code-quality", "security", "testing", "ponytail"];
-  if (mode !== "QUICK") roles.push("architecture");
+  if (mode !== "QUICK" || scope === "full-stack") roles.push("architecture");
+  if (scope === "frontend" || scope === "full-stack") roles.push("ui-ux");
   return roles;
 }
 
@@ -69,7 +73,7 @@ export function specify(job: Job, revision: string, requestedAt = new Date().toI
   if (job.revision === revision) return job;
   return {
     ...job, stage: "awaiting-spec-approval", revision, approvalRequestedAt: requestedAt, approval: null,
-    validation: null, reviews: {}, ready: false, blocked: null,
+    scope: undefined, validation: null, reviews: {}, ready: false, blocked: null,
     remediationAttempts: 0,
   };
 }
@@ -89,15 +93,15 @@ export function attachWorktree(job: Job, worktree: Worktree): Job {
 }
 
 export function invalidateEvidence(job: Job): Job {
-  return { ...job, stage: "implementation", validation: null, reviews: {}, ready: false };
+  return { ...job, stage: "implementation", scope: undefined, validation: null, reviews: {}, ready: false };
 }
 
-export function beginValidation(job: Job): Job {
+export function beginValidation(job: Job, scope: Scope = "factory"): Job {
   requireActive(job);
   requireApproval(job);
   requireCondition(job.worktree, "No issue worktree.");
   requireCondition(["implementation", "validation", "remediation", "review", "awaiting-merge-approval"].includes(job.stage), "Cannot validate in this stage.");
-  return { ...job, stage: "validation", validation: null, reviews: {}, ready: false };
+  return { ...job, stage: "validation", scope, validation: null, reviews: {}, ready: false };
 }
 
 function fail(job: Job, reason: string): Job {
@@ -121,7 +125,7 @@ export function recordReview(job: Job, role: Role, evidence: Evidence): Job {
   requireActive(job);
   requireApproval(job);
   requireCondition(job.stage === "review", "Not in review.");
-  requireCondition(requiredRoles(job.mode).includes(role), "Reviewer is not required for this job.");
+  requireCondition(requiredRoles(job.mode, job.scope).includes(role), "Reviewer is not required for this job.");
   requireCondition(job.validation?.verdict === "pass" && job.validation.commit === evidence.commit, "Review must match the validated commit.");
   const next = { ...job, reviews: { ...job.reviews, [role]: evidence } };
   return evidence.verdict === "pass" ? next : fail(next, evidence.summary);
@@ -132,7 +136,7 @@ export function requirePassingEvidence(job: Job, commit: string): void {
   requireApproval(job);
   requireCondition(job.stage === "review" || job.stage === "awaiting-merge-approval", "Job is not ready for PR preparation.");
   requireCondition(job.validation?.verdict === "pass" && job.validation.commit === commit, "Validation is missing or stale.");
-  for (const role of requiredRoles(job.mode)) {
+  for (const role of requiredRoles(job.mode, job.scope)) {
     const evidence = job.reviews[role];
     requireCondition(evidence?.verdict === "pass" && evidence.commit === commit, "Missing or stale review: " + role);
   }

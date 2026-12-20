@@ -1,61 +1,59 @@
-# Portal Factory — phase 1
+# Portal Factory
 
-Local development tooling for the Portal monorepo. GitHub Issues hold requirements and specifications; local state tracks execution. This is a deliberately small foundation, not a standalone agent runtime.
+A local Codex-driven development factory for the Portal monorepo: GitHub Issues → approved specification → isolated implementation → deterministic validation → independent review → draft PR → human merge. No runtime changes to Portal and no external agent service.
 
-## Prerequisites
+## One-time setup
 
-From the primary Portal checkout, verify Git, Bun (CI uses 1.3.5), Codex, and GitHub CLI authenticated as the repository owner. Install the existing Ponytail review skill; the CLI checks standard local skill locations or the explicit `PORTAL_PONYTAIL_SKILL` environment variable pointing to its SKILL.md. The skill must be invoked by an independent reviewer, not merely present on disk.
+From the primary Portal checkout on your Mac:
 
-Install development-only tooling:
+- Use a current Codex release with native subagents, trust the repository's project configuration, and install Bun 1.3.5, Git, GitHub CLI, PHP 8.5 with SQLite support and Composer 2. PHP and Composer are needed for backend validation; a normal Sail database is not used.
+- Authenticate GitHub CLI as the repository owner, with GitHub Projects access (`gh auth refresh -h github.com -s project`).
+- Create or select a GitHub Project owned by Nick with the default Status options Todo, In Progress and Done. Set `PORTAL_PROJECT_NUMBER` to its number in the shell that runs Codex. Check with `bun factory/cli.ts project-check`.
+- Install the existing Ponytail skill. `bun factory/cli.ts ponytail-path` locates it; set `PORTAL_PONYTAIL_SKILL` to the absolute SKILL.md path if needed.
+- In repository settings, protect main with a ruleset requiring pull requests, the **Portal Factory / validate** status check, up-to-date branches, and no force pushes or deletions. Avoid an agent bypass account; use a separate human identity for merge and approval if you need an enforceable security boundary. This branch does not modify GitHub settings.
+- The factory uses Bun and pinned development dependencies only, with no runtime dependencies. Run `cd factory && bun install --no-save && bun run validate` for its unit tests. Return to the repository root afterwards.
 
-```sh
-cd factory
-bun install --no-save
-bun run validate
-cd ..
-```
+## Usage
 
-The factory has no runtime package dependencies. TypeScript and Bun types are pinned development dependencies; a lockfile is not yet committed. Use the same validation command locally and in CI. Do not commit generated local state or secrets.
+Ask Codex from the root: **Use Portal Factory to implement [requirement].** Codex orchestrates the issue, plan, specialist developers, validation, reviewers, remediation and draft PR. The two routine human gates are exact specification approval (post the generated `approve REVISION` comment on the issue) and merging the reviewed PR. Do not use the CLI review command to invent results.
 
-## Workflow
-
-Run the following commands from the primary Portal checkout, not the issue worktree.
-
-| Command | Purpose |
+| Command (prefix with `bun factory/cli.ts`) | Purpose |
 | --- | --- |
-| `bun factory/cli.ts status` | Inspect persisted job and required review roles. |
-| `bun factory/cli.ts start ISSUE STANDARD` | Reserve an open issue; QUICK and DEEP are also accepted. |
-| `bun factory/cli.ts spec` | Hash the current issue title/body and publish the exact approval comment. |
-| `bun factory/cli.ts worktree` | Verify human approval and create the isolated issue branch/worktree. |
-| `bun factory/cli.ts validate` | Run tests and type checking in the committed issue worktree. |
-| `bun factory/cli.ts review ROLE pass "Evidence summary"` | Record a real independent reviewer verdict; use fail for a blocking finding. |
-| `bun factory/cli.ts prepare` | Push without force and create or update a draft PR after gates pass. |
-| `bun factory/cli.ts ready` | Verify GitHub Actions and mark the draft ready for human review. |
-| `bun factory/cli.ts pause` | Pause local progress. |
-| `bun factory/cli.ts resume` | Reconcile local state against GitHub and resume. |
-| `bun factory/cli.ts complete` | Verify the owner merged the exact reviewed PR. |
-| `bun factory/cli.ts cleanup` | Remove the verified merged worktree without force. |
+| `status` | Inspect active job and required reviews |
+| `project-check` | Verify configured GitHub Project |
+| `ponytail-path` | Locate the actual installed review skill |
+| `start ISSUE STANDARD` | Reserve an open issue (QUICK/DEEP also supported) |
+| `spec` | Publish exact specification approval request |
+| `worktree` | Verify approval and create issue worktree |
+| `validate` | Run checks on an isolated committed snapshot |
+| `review ROLE pass "Evidence"` | Record a real independent review |
+| `prepare` | Push reviewed commit and prepare draft PR |
+| `ready` | Verify Actions and mark ready for human merge |
+| `pause` / `resume` | Pause or reconcile and resume |
+| `sync` | Reconcile GitHub Project item with local state |
+| `complete` / `cleanup` | Verify human merge, then explicitly remove worktree |
 
-The user posts the exact `approve REVISION` comment on GitHub themselves. The revision binds the issue number, title and full body. Edits invalidate approval. Edited approval comments are rejected. If an approval disappears, request a fresh one. GitHub author identity is not proof of human presence when agents share the owner's credentials; the skill prohibits agents posting approval or merging, and branch protection and separate credentials are follow-up work.
+The project receives Todo before approval, In Progress while working and Done after verified merge. Detailed stage and blockers remain in local state. Issue remains the authoritative specification and PR contains exact validation and review evidence.
 
-One issue at a time; worktrees live beside the primary checkout in `portal-worktrees/issue-NUMBER`. The factory never copies environment files, runs application migrations, or removes unmerged worktrees. It persists state under the primary checkout's ignored `.portal-factory/` directory, using an exclusive directory lock and atomic replacement. If interrupted while holding the lock, verify no factory process is running before manually removing only the stale lock directory. If interrupted during GitHub or Git side effects, inspect the existing branch, worktree and PR before retrying. Do not fabricate or edit approval/evidence to recover. An orphaned worktree or conflicting PR blocks execution; manual inspection is required.
+## Specialists and validation
 
-Three remediation attempts are allowed after the initial failure; a fourth failed validation/review blocks the job. The user must investigate and approve a materially revised specification before the workflow can continue. A new specification resets evidence and remediation count. No automatic retries or background agents are launched by the CLI.
+Backend and frontend developer agents operate only on assigned paths; architecture, code quality, security, testing, UI/UX and Ponytail reviewers are independent, read-only by instruction and sandbox where supported. The orchestrator uses native Codex delegation rather than a second agent runtime. QUICK still requires quality, security, testing and Ponytail; STANDARD/DEEP add architecture. Frontend scope requires UI/UX and full-stack scope always requires architecture. DEEP instructs reviewers to examine edge cases and cross-cutting risks.
 
-## Disposable smoke test
+Local and GitHub Actions validation use `factory/checks.ts`. A Git archive of the exact commit is extracted to a disposable directory. Dependencies, temporary HOME, SQLite and generated files live there rather than in the normal Portal environment. No existing application .env, credentials, cached config, Postgres, Redis or Sail volumes are imported. Application code is assumed trusted after specification approval; this is resource isolation, not a hostile-code sandbox. A fresh temp directory is removed on exit.
 
-Use a separate disposable clone as the primary checkout for this smoke test, so an intentionally unmerged job cannot occupy your real workspace's single active-job slot. After the foundation is available in that clone:
+- Factory: Bun tests and TypeScript checking.
+- Backend: Composer locked dependencies, Pint, PHPUnit using SQLite, regenerate and compare Scramble contract.
+- Frontend (and backend contract consumer): Bun locked dependencies, compare API and frontend OpenAPI snapshots, regenerate and compare types, Oxlint, Prettier, existing test script if configured, TypeScript/build. The current frontend has no test script; independent testing reviewer must block behavior changes with inadequate coverage, rather than pretending tests passed. Add approved test tooling as part of the first feature needing it.
+- Unknown paths block until explicitly classified. The exact same required status check runs for factory and application PRs.
 
-1. Create a disposable GitHub issue for a small factory-only change. Run start and spec. Confirm worktree creation fails without approval. Post the exact approval comment yourself.
-2. Run worktree. Verify the primary checkout is untouched. In the returned worktree, make the approved factory-only change, install dev tooling with `cd factory && bun install --no-save`, and commit the change.
-3. From the primary checkout, run validate. Pause and resume; confirm the state survives. Use a fresh independent Codex reviewer for each required role and record actual findings. Deliberately test a failed review on a disposable run and confirm that validation and all reviews must be repeated.
-4. Run prepare and confirm the PR is draft and references the issue. Wait for the Portal Factory Actions workflow, then run ready. Confirm the CLI does not merge or deploy. Leave the PR unmerged for human review. Close the disposable PR/issue manually when finished; preserve its worktree until safely reconciled.
+## Dashboard and interrupted work
 
-## Deliberate limitations
+From the root run `bun factory/dashboard.ts`, then open http://127.0.0.1:4317. The dashboard reads local state only, refreshes every ten seconds and does not expose write or approval actions. GitHub links open the issue and PR.
 
-- Only factory-only changes are supported by the validation gate. Application changes fail closed until app validation, isolated databases and CI are implemented. The existing API uses PHPUnit, Pint and Scramble; the frontend uses Oxlint, Prettier, TypeScript/build and OpenAPI generation. Larastan and a frontend test runner are not yet installed on the inspected base.
-- The skill guides native Codex agent invocation. This increment does not include custom specialist agent configurations, automatic agent spawning, GitHub Projects synchronization, or a dashboard.
-- Review evidence is an explicit attestation from the orchestrator; the CLI cannot prove an independent agent actually performed a review. GitHub branch protection is not configured by this branch.
-- GitHub remains the authoritative specification; the CLI does not automatically publish every local state transition. It publishes approval requests and PR evidence. Local state is not a tamper-resistant audit log.
-- There is no unattended execution. Closing Codex pauses orchestration; the CLI commands are synchronous. Resume checks the current issue revision, approval and worktree commit. Changes on GitHub while the factory is not running are not detected until the next command.
-- A blocked or abandoned job requires human recovery. No force removal, automatic merge or deployment is provided.
+Only one active issue; worktrees live alongside the primary checkout in `portal-worktrees/issue-NUMBER`. Execution state persists atomically under ignored `.portal-factory/`. Closing Codex pauses orchestration. Resume reconciles the issue revision, owner approval, worktree commit and PR. An edited specification invalidates prior approval; a new commit invalidates prior evidence. Three remediation attempts are allowed after the first failure. If state is locked after interruption, verify no factory process is alive before removing only the stale lock directory. Never force-remove unmerged work or fabricate evidence.
+
+## Acceptance smoke test
+
+On a disposable clone: configure Projects, create a tiny issue, verify worktree creation fails before approval, approve the exact revision, implement and commit, validate, pause/resume, obtain actual independent reviewer verdicts, prepare a draft and wait for CI. Verify the project and dashboard follow the workflow. Stop without merging; the owner can close the disposable PR manually. Run a real small full-stack feature after the factory is merged to verify application checks and local environment compatibility. No live workflow smoke test, Mac Ponytail invocation, branch protection or Project setup is claimed by the repository itself.
+
+Local state and shared GitHub credentials are not a tamper-resistant audit/security boundary. Agents must never approve, merge, force-push or deploy. No unattended background execution.

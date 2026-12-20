@@ -6,4 +6,4 @@ For development requests, use the `portal-factory` skill. GitHub Issues are the 
 
 Prefer established framework conventions and the simplest correct, secure, maintainable solution. Do not add dependencies or abstractions without justification. Developers write focused tests; independent reviewers verify the implementation. Do not suppress failures or weaken checks.
 
-The factory is development tooling, not part of either application's runtime. See `factory/README.md` for its current capabilities and limitations.
+The factory is development tooling, not part of either application's runtime. See `factory/README.md` for setup, workflow and operational constraints.

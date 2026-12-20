@@ -39,8 +39,3 @@ export function verifyPullRequest(job: Job, pullRequest: PullRequest, commit: st
     && (job.pullRequest === null || pullRequest.number === job.pullRequest), "Pull request does not match the issue worktree and commit.");
 }
 
-export function isFactoryOnly(paths: string[]): boolean {
-  return paths.length > 0 && paths.every(path =>
-    path.startsWith("factory/") || path.startsWith(".agents/skills/portal-factory/")
-    || [".gitignore", "AGENTS.md", "README.md", ".github/workflows/portal-factory.yml"].includes(path));
-}
