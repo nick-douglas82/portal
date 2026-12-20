@@ -6,17 +6,22 @@ import { join, resolve } from "node:path";
 import { classifyPaths, type Scope } from "./scope.ts";
 import { requireCondition } from "./workflow.ts";
 
-function command(program: string, argumentsList: string[], directory: string, environment = process.env): string {
+function command(program: string, argumentsList: string[], directory: string, environment = process.env, logOutput = false): string {
   const result = spawnSync(program, argumentsList, { cwd: directory, env: environment, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
   requireCondition(!result.error && result.status === 0,
     program + " " + argumentsList.join(" ") + " failed:\n" + (result.error?.message ?? (result.stdout + "\n" + result.stderr)).slice(-12000));
+  if (logOutput && result.stderr) console.error(result.stderr);
   return result.stdout;
 }
 
-export function changedScope(directory: string, base: string, commit: string): Scope {
+function changedPaths(directory: string, base: string, commit: string): string[] {
   requireCondition(/^[a-f0-9]{40}$/.test(base) && /^[a-f0-9]{40}$/.test(commit), "Expected exact Git commit IDs.");
   const paths = command("git", ["diff", "--no-renames", "--name-only", "-z", base, commit], directory).split("\0").filter(Boolean);
-  return classifyPaths(paths);
+  return paths;
+}
+
+export function changedScope(directory: string, base: string, commit: string): Scope {
+  return classifyPaths(changedPaths(directory, base, commit));
 }
 
 function fingerprint(directory: string): string {
@@ -35,7 +40,9 @@ function fingerprint(directory: string): string {
 }
 
 export function checkCommit(directory: string, base: string, commit: string): string {
-  const scope = changedScope(directory, base, commit);
+  const paths = changedPaths(directory, base, commit);
+  const changeScope = classifyPaths(paths);
+  const scope = paths.some(path => ["factory/checks.ts", ".github/workflows/portal-factory.yml"].includes(path)) ? "full-stack" : changeScope;
   const temporary = mkdtempSync(join(tmpdir(), "portal-validation-"));
   const source = join(temporary, "source");
   const home = join(temporary, "home");
@@ -66,7 +73,7 @@ export function checkCommit(directory: string, base: string, commit: string): st
     };
     function check(label: string, program: string, argumentsList: string[], workingDirectory: string): void {
       console.log("Running " + label);
-      console.log(command(program, argumentsList, workingDirectory, environment));
+      console.log(command(program, argumentsList, workingDirectory, environment, true));
       checks.push(label);
     }
     const factory = join(source, "factory");

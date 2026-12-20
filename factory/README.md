@@ -44,7 +44,7 @@ Local and GitHub Actions validation use `factory/checks.ts`. A Git archive of th
 - Factory: Bun tests and TypeScript checking.
 - Backend: Composer locked dependencies, Pint, PHPUnit using SQLite, regenerate and compare Scramble contract.
 - Frontend (and backend contract consumer): Bun locked dependencies, compare API and frontend OpenAPI snapshots, regenerate and compare types, Oxlint, Prettier, existing test script if configured, TypeScript/build. The current frontend has no test script; independent testing reviewer must block behavior changes with inadequate coverage, rather than pretending tests passed. Add approved test tooling as part of the first feature needing it.
-- Unknown paths block until explicitly classified. The exact same required status check runs for factory and application PRs.
+- Unknown paths block until explicitly classified. Changes to the validation implementation or workflow additionally exercise both applications. The exact same required status check runs for factory and application PRs.
 
 ## Dashboard and interrupted work
 
