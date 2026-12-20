@@ -77,7 +77,10 @@ export function checkCommit(directory: string, base: string, commit: string): st
       checks.push(label);
     }
     const factory = join(source, "factory");
-    check("Factory dependencies", "bun", ["install", ...(existsSync(join(factory, "bun.lock")) ? ["--frozen-lockfile"] : ["--no-save"])], factory);
+    check("Factory dependencies", "bun", ["install", ...(existsSync(join(factory, "bun.lock")) ? ["--frozen-lockfile"] : ["--save-text-lockfile"])], factory);
+    if (process.env.GITHUB_ACTIONS === "true" && !existsSync(join(directory, "factory/bun.lock"))) {
+      console.log("FACTORY_LOCK_START\n" + readFileSync(join(factory, "bun.lock"), "utf8") + "FACTORY_LOCK_END");
+    }
     check("Factory tests and type checking", "bun", ["run", "validate"], factory);
     if (scope === "backend" || scope === "full-stack") {
       const backend = join(source, "portal-api");

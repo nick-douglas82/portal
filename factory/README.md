@@ -6,7 +6,7 @@ A local Codex-driven development factory for the Portal monorepo: GitHub Issues 
 
 From the primary Portal checkout on your Mac:
 
-- Use a current Codex release with native subagents, trust the repository's project configuration, and install Bun 1.3.5, Git, GitHub CLI, PHP 8.5 with SQLite support and Composer 2. PHP and Composer are needed for backend validation; a normal Sail database is not used.
+- Use a current Codex release with native subagents, trust the repository's project configuration (grant write access only to the issue worktree if the Codex sandbox requires it), and install Bun 1.5.0, Git, GitHub CLI, PHP 8.5 with SQLite support and Composer 2. PHP and Composer are needed for backend validation; a normal Sail database is not used.
 - Authenticate GitHub CLI as the repository owner, with GitHub Projects access (`gh auth refresh -h github.com -s project`).
 - Run `bun factory/cli.ts project-init` once to create or reuse the Portal Factory GitHub Project and link it to the repository. An existing project can be selected with `project-init NUMBER`. It needs the default Status options Todo, In Progress and Done. The project number is saved locally; `PORTAL_PROJECT_NUMBER` can override it. Check with `bun factory/cli.ts project-check`.
 - Install the existing Ponytail skill. `bun factory/cli.ts ponytail-path` locates it; set `PORTAL_PONYTAIL_SKILL` to the absolute SKILL.md path if needed.
@@ -55,6 +55,6 @@ Only one active issue; worktrees live alongside the primary checkout in `portal-
 
 ## Acceptance smoke test
 
-On a disposable clone: configure Projects, create a tiny issue, verify worktree creation fails before approval, approve the exact revision, implement and commit, validate, pause/resume, obtain actual independent reviewer verdicts, prepare a draft and wait for CI. Verify the project and dashboard follow the workflow. Stop without merging; the owner can close the disposable PR manually. Run a real small full-stack feature after the factory is merged to verify application checks and local environment compatibility. No live workflow smoke test, Mac Ponytail invocation, branch protection or Project setup is claimed by the repository itself.
+After the factory is merged, on a disposable clone: configure Projects, create a tiny issue, verify worktree creation fails before approval, approve the exact revision, implement and commit, validate, pause/resume, obtain actual independent reviewer verdicts, prepare a draft and wait for CI. Verify the project and dashboard follow the workflow. Stop without merging; the owner can close the disposable PR manually. Run a real small full-stack feature after the factory is merged to verify application checks and local environment compatibility. No live workflow smoke test, Mac Ponytail invocation, branch protection or Project setup is claimed by the repository itself.
 
 Local state and shared GitHub credentials are not a tamper-resistant audit/security boundary. Agents must never approve, merge, force-push or deploy. No unattended background execution.
