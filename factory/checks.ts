@@ -88,8 +88,8 @@ export function checkCommit(directory: string, base: string, commit: string): st
       const changedPhp = paths.filter(path => path.startsWith("portal-api/") && path.endsWith(".php") && existsSync(join(source, path))).map(path => path.slice("portal-api/".length));
       if (changedPhp.length) check("API changed-file formatting", "php", ["vendor/bin/pint", "--test", ...changedPhp], backend);
       else console.log("API formatting not applicable: no PHP files changed.");
-      check("API PHPUnit", "php", ["artisan", "test", "--no-interaction"], backend);
-      check("API OpenAPI export", "composer", ["contract:export", "--no-interaction"], backend);
+      check("API PHPUnit", "php", ["vendor/bin/phpunit"], backend);
+      check("API OpenAPI export", "composer", ["run-script", "--no-interaction", "contract:export"], backend);
       requireCondition(fingerprint(contract) === expectedContract, "API OpenAPI snapshot is stale. Regenerate and commit it.");
     }
     if (scope !== "factory") {
