@@ -9,7 +9,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "oxlint",
-    "test": "playwright test",
+    "test": "playwright install chromium && playwright test",
     "test:e2e": "playwright test",
     "preview": "vite preview",
     "generate:api": "openapi-ts"
