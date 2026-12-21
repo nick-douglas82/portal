@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { projectStatus, syncProject } from "./project.ts";
+import { initializeProject, projectStatus, syncProject } from "./project.ts";
 import { renderDashboard } from "./dashboard.ts";
 import { createJob } from "./workflow.ts";
 
@@ -34,4 +34,23 @@ test("project sync selects the actual status field and option", () => {
   syncProject(github, 4, { ...createJob(42, "STANDARD", "2026-01-01"), stage: "review" });
   expect(calls.at(-1)).toContain("progress");
   expect(calls.at(-1)).toContain("item");
+});
+
+test("project discovery includes closed projects without reusing them", () => {
+  const calls: string[][] = [];
+  const github = <Result>(argumentsList: string[]): Result => {
+    calls.push(argumentsList);
+    const action = argumentsList[1];
+    const result = action === "list" ? { projects: [
+      { id: "closed", number: 2, title: "Portal Factory", closed: true },
+      { id: "other", number: 3, title: "Other", closed: false },
+    ], totalCount: 2 } : action === "create" ? { id: "new", number: 4, title: "Portal Factory" }
+      : action === "view" ? { id: "new", number: 4 }
+      : action === "field-list" ? { fields: [{ id: "status", name: "Status", options: [
+        { id: "todo", name: "Todo" }, { id: "progress", name: "In Progress" }, { id: "done", name: "Done" },
+      ] }] } : {};
+    return result as Result;
+  };
+  expect(initializeProject(github).number).toBe(4);
+  expect(calls[0]).toContain("--closed");
 });
