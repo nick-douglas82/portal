@@ -39,6 +39,20 @@ function fingerprint(directory: string): string {
   return hash.digest("hex");
 }
 
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (typeof value === "object" && value !== null) {
+    const record = value as Record<string, unknown>;
+    return "{" + Object.keys(record).sort().map(key => JSON.stringify(key) + ":" + canonicalJson(record[key])).join(",") + "}";
+  }
+  return JSON.stringify(value) as string;
+}
+
+export function jsonFingerprint(path: string): string {
+  const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+  return createHash("sha256").update(canonicalJson(parsed)).digest("hex");
+}
+
 export function checkCommit(directory: string, base: string, commit: string): string {
   const paths = changedPaths(directory, base, commit);
   const changeScope = classifyPaths(paths);
@@ -83,20 +97,20 @@ export function checkCommit(directory: string, base: string, commit: string): st
       const backend = join(source, "portal-api");
       requireCondition(!existsSync(join(backend, ".env")) && !existsSync(join(backend, "bootstrap/cache/config.php")), "Committed environment or configuration cache is unsafe.");
       const contract = join(backend, "contract/openapi.json");
-      const expectedContract = fingerprint(contract);
+      const expectedContract = jsonFingerprint(contract);
       check("API dependencies", "composer", ["install", "--no-interaction", "--prefer-dist", "--no-progress"], backend);
       const changedPhp = paths.filter(path => path.startsWith("portal-api/") && path.endsWith(".php") && existsSync(join(source, path))).map(path => path.slice("portal-api/".length));
       if (changedPhp.length) check("API changed-file formatting", "php", ["vendor/bin/pint", "--test", ...changedPhp], backend);
       else console.log("API formatting not applicable: no PHP files changed.");
       check("API PHPUnit", "php", ["vendor/bin/phpunit"], backend);
       check("API OpenAPI export", "composer", ["run-script", "--no-interaction", "contract:export"], backend);
-      requireCondition(fingerprint(contract) === expectedContract, "API OpenAPI snapshot is stale. Regenerate and commit it.");
+      requireCondition(jsonFingerprint(contract) === expectedContract, "API OpenAPI snapshot is stale. Regenerate and commit it.");
     }
     if (scope !== "factory") {
       const frontend = join(source, "portal-frontend");
       rmSync(join(frontend, ".env"), { force: true });
       const contract = join(frontend, "src/api/openapi.json");
-      requireCondition(fingerprint(contract) === fingerprint(join(source, "portal-api/contract/openapi.json")), "Frontend OpenAPI snapshot differs from API contract.");
+      requireCondition(jsonFingerprint(contract) === jsonFingerprint(join(source, "portal-api/contract/openapi.json")), "Frontend OpenAPI snapshot differs from API contract.");
       const generated = join(frontend, "src/api/generated");
       const expectedGenerated = fingerprint(generated);
       check("Frontend dependencies", "bun", ["install", "--frozen-lockfile"], frontend);

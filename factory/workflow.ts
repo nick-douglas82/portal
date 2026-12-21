@@ -86,6 +86,7 @@ export function approve(job: Job, approval: Approval): Job {
 }
 
 export function resetApproval(job: Job, requestedAt: string): Job {
+  requireCondition(job.stage !== "completed", "Job is completed.");
   return {
     ...job, stage: "awaiting-spec-approval", approval: null, approvalRequestedAt: requestedAt,
     scope: undefined, validation: null, reviews: {}, remediationAttempts: 0, blocked: null, ready: false,

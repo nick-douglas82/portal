@@ -53,6 +53,11 @@ describe("workflow gates", () => {
     expect(reset.remediationAttempts).toBe(0);
     expect(reset.blocked).toBeNull();
   });
+  test("completed jobs cannot be reset when historical approval changes", () => {
+    const completed = complete(markReady(attachPullRequest(reviewed(), 4, commit), commit, true), commit, true);
+    expect(() => resetApproval(completed, now)).toThrow("Job is completed.");
+    expect(completed.stage).toBe("completed");
+  });
   test("failed validation requires remediation and does not allow review", () => {
     const job = recordValidation(beginValidation(implementation()), failing);
     expect(job.stage).toBe("remediation");
