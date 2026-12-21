@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob,
+  approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob, handoffCommit,
   invalidateEvidence, markReady, recordReview, recordValidation, requiredRoles,
   requirePassingEvidence, resetApproval, specify, type Evidence, type Job,
 } from "./workflow.ts";
@@ -139,6 +139,20 @@ describe("workflow gates", () => {
     expect(() => complete(ready, commit, false)).toThrow();
     expect(complete(ready, commit, true).stage).toBe("completed");
   });
+  test("UI handoff requires passing evidence and a ready PR for the exact commit", () => {
+    const draft = attachPullRequest(reviewed(), 4, commit);
+    expect(() => handoffCommit(reviewed())).toThrow();
+    expect(() => handoffCommit(draft)).toThrow();
+    const ready = markReady(draft, commit, true);
+    expect(handoffCommit(ready)).toBe(commit);
+    expect(() => handoffCommit({ ...ready, reviews: {} })).toThrow();
+    expect(() => handoffCommit({ ...ready, paused: true })).toThrow();
+    const handedOff = { ...ready, worktree: { ...worktree, handedOff: true } };
+    expect(handoffCommit(handedOff)).toBe(commit);
+    expect(() => beginValidation(handedOff)).toThrow("Restore");
+    expect(() => complete(handedOff, otherCommit, true)).toThrow();
+    expect(complete(handedOff, commit, true).stage).toBe("completed");
+  });
   test("paused jobs cannot validate", () => {
     expect(() => beginValidation({ ...implementation(), paused: true })).toThrow();
   });
@@ -192,6 +206,13 @@ describe("persistent job state", () => {
     const { store, directory } = temporaryStore();
     const saved = store.withLock(() => store.start(implementation()));
     expect(new JobStore(directory).read()).toEqual(saved);
+  });
+  test("persists UI handoff without losing approval or PR evidence", () => {
+    const { store, directory } = temporaryStore();
+    const ready = markReady(attachPullRequest(reviewed(), 4, commit), commit, true);
+    const handedOff = store.save({ ...ready, worktree: { ...worktree, handedOff: true } });
+    expect(new JobStore(directory).read()).toEqual(handedOff);
+    expect(handoffCommit(new JobStore(directory).read()!)).toBe(commit);
   });
   test("rejects a second active job and concurrent lock acquisition", () => {
     const { store, directory } = temporaryStore();

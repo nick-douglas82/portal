@@ -22,7 +22,7 @@ export function parseJob(source: string): Job {
     && (value.revision === null || typeof value.revision === "string" && /^[a-f0-9]{64}$/.test(value.revision))
     && (value.approvalRequestedAt === null || typeof value.approvalRequestedAt === "string" && Number.isFinite(Date.parse(value.approvalRequestedAt)))
     && (value.approval === null || isRecord(value.approval) && typeof value.approval.revision === "string" && typeof value.approval.commentId === "number" && typeof value.approval.author === "string")
-    && (value.worktree === null || isRecord(value.worktree) && typeof value.worktree.path === "string" && typeof value.worktree.branch === "string" && typeof value.worktree.base === "string" && /^[a-f0-9]{40}$/.test(value.worktree.base))
+    && (value.worktree === null || isRecord(value.worktree) && typeof value.worktree.path === "string" && typeof value.worktree.branch === "string" && typeof value.worktree.base === "string" && /^[a-f0-9]{40}$/.test(value.worktree.base) && (value.worktree.handedOff === undefined || typeof value.worktree.handedOff === "boolean"))
     && (value.scope === undefined || ["factory", "backend", "frontend", "full-stack"].some(scope => scope === value.scope))
     && (value.validation === null || isEvidence(value.validation))
     && isRecord(value.reviews) && Object.entries(value.reviews).every(([role, evidence]) => ["code-quality", "security", "testing", "ponytail", "architecture", "ui-ux"].includes(role) && isEvidence(evidence))

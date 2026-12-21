@@ -30,15 +30,25 @@ Ask Codex from the root: **Use Portal Factory to implement [requirement].** Code
 | `review ROLE pass "Evidence"` | Record a real independent review |
 | `prepare` | Push reviewed commit and prepare draft PR |
 | `ready` | Verify Actions and mark ready for human merge |
+| `handoff` | Release the clean worktree and track the reviewed PR branch in the primary checkout for UI testing |
+| `restore-worktree` | Return the branch to its isolated worktree if UI testing identifies fixes |
 | `pause` / `resume` | Pause or reconcile and resume |
 | `sync` | Reconcile GitHub Project item with local state |
 | `complete` / `cleanup` | Verify human merge, then explicitly remove worktree |
 
 The project receives Todo before approval, In Progress while working and Done after verified merge. Detailed stage and blockers remain in local state. Issue remains the authoritative specification and PR contains exact validation and review evidence.
 
+## Manual UI testing
+
+After a ready application PR, Codex runs `bun factory/cli.ts handoff` from the primary checkout. This verifies the reviewed, pushed commit and refuses dirty checkouts, removes only the clean issue worktree, prunes worktree metadata and switches the normal checkout to the PR branch with its upstream. The local factory state retains the exact reviewed commit and worktree metadata for verified completion.
+
+Test in the existing development environment: Docker/Sail, existing PostgreSQL database and credentials, existing frontend dev server and local URLs. Keep existing environment files and data. Only apply required non-destructive migrations through Sail and install changed lockfile dependencies where needed. Do not use the isolated validator's SQLite configuration or a separate Artisan server for manual UI testing.
+
+If feedback requires changes, Codex uses `restore-worktree` to return the issue branch to isolated implementation and revalidate the changed commit. After human merge, switch the clean primary checkout to main and fast-forward it, then use `complete` and `cleanup` from the current factory version. No force-removal, reset or deletion of the primary checkout.
+
 ## Specialists and validation
 
-Backend and frontend developer agents operate only on assigned paths; architecture, code quality, security, testing, UI/UX and Ponytail reviewers are independent and read-only by instruction. Custom agent files inherit the parent Codex sandbox and cannot enforce a separate permission boundary, so the orchestrator must set the parent permissions appropriately. The orchestrator uses native Codex delegation rather than a second agent runtime. QUICK still requires quality, security, testing and Ponytail; STANDARD/DEEP add architecture. Frontend scope requires UI/UX and full-stack scope always requires architecture. DEEP instructs reviewers to examine edge cases and cross-cutting risks.
+The orchestrator plans and implements routine work directly in the issue worktree, delegating development only where useful. One independent, read-only reviewer covers all outstanding required review roles in a single session, returning separate evidence for each lens after reading the relevant specialist definitions and installed Ponytail skill. This avoids unnecessary thread exhaustion and duplicated context loading without changing required evidence or review depth. Custom agent files inherit the parent Codex sandbox and cannot enforce a separate permission boundary, so the orchestrator must set the parent permissions appropriately. The orchestrator uses native Codex delegation rather than a second agent runtime. QUICK still requires quality, security, testing and Ponytail; STANDARD/DEEP add architecture. Frontend scope requires UI/UX and full-stack scope always requires architecture. DEEP instructs reviewers to examine edge cases and cross-cutting risks.
 
 Local and GitHub Actions validation use `factory/checks.ts`. A Git archive of the exact commit is extracted to a disposable directory. Dependencies, temporary HOME, SQLite and generated files live there rather than in the normal Portal environment. No existing application .env, credentials, cached config, Postgres, Redis or Sail volumes are imported. Application code is assumed trusted after specification approval; this is resource isolation, not a hostile-code sandbox. A fresh temp directory is removed on exit.
 
@@ -55,6 +65,6 @@ Only one active issue; worktrees live alongside the primary checkout in `portal-
 
 ## Acceptance smoke test
 
-After the factory is merged, on a disposable clone: configure Projects, create a tiny issue, verify worktree creation fails before approval, approve the exact revision, implement and commit, validate, pause/resume, obtain actual independent reviewer verdicts, prepare a draft and wait for CI. Verify the project and dashboard follow the workflow. Stop without merging; the owner can close the disposable PR manually. Run a real small full-stack feature after the factory is merged to verify application checks and local environment compatibility. No live workflow smoke test, Mac Ponytail invocation, branch protection or Project setup is claimed by the repository itself.
+After the factory is merged, on a disposable clone: configure Projects, create a tiny issue, verify worktree creation fails before approval, approve the exact revision, implement and commit, validate, pause/resume, obtain actual independent reviewer verdicts, prepare a draft and wait for CI. Mark it ready and verify handoff switches the primary checkout to the exact pushed branch without changing existing ignored environment files; test restoring the worktree if changes are needed. Verify the project and dashboard follow the workflow. Stop without merging; the owner can close the disposable PR manually. Run a real small full-stack feature after the factory is merged to verify application checks and local environment compatibility. No live workflow smoke test, Mac Ponytail invocation, branch protection or Project setup is claimed by the repository itself.
 
 Local state and shared GitHub credentials are not a tamper-resistant audit/security boundary. Agents must never approve, merge, force-push or deploy. No unattended background execution.

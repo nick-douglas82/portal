@@ -11,7 +11,7 @@ export type Role = "code-quality" | "security" | "testing" | "ponytail" | "archi
 export type Verdict = "pass" | "fail";
 export type Evidence = { commit: string; verdict: Verdict; summary: string; recordedAt: string };
 export type Approval = { revision: string; commentId: number; author: string };
-export type Worktree = { path: string; branch: string; base: string };
+export type Worktree = { path: string; branch: string; base: string; handedOff?: boolean };
 export type Job = {
   version: 1;
   issue: number;
@@ -107,7 +107,7 @@ export function invalidateEvidence(job: Job): Job {
 export function beginValidation(job: Job, scope: Scope = "factory"): Job {
   requireActive(job);
   requireApproval(job);
-  requireCondition(job.worktree, "No issue worktree.");
+  requireCondition(job.worktree && !job.worktree.handedOff, "Restore the isolated issue worktree before validation.");
   requireCondition(["implementation", "validation", "remediation", "review", "awaiting-merge-approval"].includes(job.stage), "Cannot validate in this stage.");
   return { ...job, stage: "validation", scope, validation: null, reviews: {}, ready: false };
 }
@@ -161,6 +161,13 @@ export function markReady(job: Job, commit: string, checksPassed: boolean): Job 
   requirePassingEvidence(job, commit);
   requireCondition(job.stage === "awaiting-merge-approval" && job.pullRequest && checksPassed, "PR or GitHub Actions checks are not ready.");
   return { ...job, ready: true };
+}
+
+export function handoffCommit(job: Job): string {
+  requireCondition(job.stage === "awaiting-merge-approval" && job.ready && job.pullRequest && job.worktree && job.validation,
+    "A reviewed PR with passing GitHub Actions is required before UI handoff.");
+  requirePassingEvidence(job, job.validation.commit);
+  return job.validation.commit;
 }
 
 export function complete(job: Job, commit: string, mergedByOwner: boolean): Job {
