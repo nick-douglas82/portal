@@ -337,7 +337,7 @@ export type ClientsShowResponses = {
 
 export type ClientsShowResponse = ClientsShowResponses[keyof ClientsShowResponses];
 
-export type ClientUpdateData = {
+export type ClientUpdate11Data = {
   body?: UpdateClientRequest;
   path: {
     /**
@@ -349,7 +349,7 @@ export type ClientUpdateData = {
   url: '/clients/{client}';
 };
 
-export type ClientUpdateErrors = {
+export type ClientUpdate11Errors = {
   /**
    * Unauthenticated
    */
@@ -394,9 +394,9 @@ export type ClientUpdateErrors = {
   };
 };
 
-export type ClientUpdateError = ClientUpdateErrors[keyof ClientUpdateErrors];
+export type ClientUpdate11Error = ClientUpdate11Errors[keyof ClientUpdate11Errors];
 
-export type ClientUpdateResponses = {
+export type ClientUpdate11Responses = {
   /**
    * `ClientResource`
    */
@@ -407,7 +407,79 @@ export type ClientUpdateResponses = {
   };
 };
 
-export type ClientUpdateResponse = ClientUpdateResponses[keyof ClientUpdateResponses];
+export type ClientUpdate11Response = ClientUpdate11Responses[keyof ClientUpdate11Responses];
+
+export type ClientsUpdateData = {
+  body?: UpdateClientRequest;
+  path: {
+    /**
+     * The client ID
+     */
+    client: number;
+  };
+  query?: never;
+  url: '/clients/{client}';
+};
+
+export type ClientsUpdateErrors = {
+  /**
+   * Unauthenticated
+   */
+  401: {
+    /**
+     * Error overview.
+     */
+    message: string;
+  };
+  /**
+   * Authorization error
+   */
+  403: {
+    /**
+     * Error overview.
+     */
+    message: string;
+  };
+  /**
+   * Not found
+   */
+  404: {
+    /**
+     * Error overview.
+     */
+    message: string;
+  };
+  /**
+   * Validation error
+   */
+  422: {
+    /**
+     * Errors overview.
+     */
+    message: string;
+    /**
+     * A detailed description of each field that failed validation.
+     */
+    errors: {
+      [key: string]: Array<string>;
+    };
+  };
+};
+
+export type ClientsUpdateError = ClientsUpdateErrors[keyof ClientsUpdateErrors];
+
+export type ClientsUpdateResponses = {
+  /**
+   * `ClientResource`
+   */
+  200: {
+    data: ClientResource & {
+      [key: string]: unknown;
+    };
+  };
+};
+
+export type ClientsUpdateResponse = ClientsUpdateResponses[keyof ClientsUpdateResponses];
 
 export type ClientRestoreData = {
   body?: never;
@@ -706,7 +778,7 @@ export type ClientsContactsShowResponses = {
 
 export type ClientsContactsShowResponse = ClientsContactsShowResponses[keyof ClientsContactsShowResponses];
 
-export type ClientContactUpdateData = {
+export type ClientContactUpdate18Data = {
   body?: UpdateClientContactRequest;
   path: {
     /**
@@ -722,7 +794,7 @@ export type ClientContactUpdateData = {
   url: '/clients/{client}/contacts/{contact}';
 };
 
-export type ClientContactUpdateErrors = {
+export type ClientContactUpdate18Errors = {
   /**
    * Unauthenticated
    */
@@ -767,9 +839,9 @@ export type ClientContactUpdateErrors = {
   };
 };
 
-export type ClientContactUpdateError = ClientContactUpdateErrors[keyof ClientContactUpdateErrors];
+export type ClientContactUpdate18Error = ClientContactUpdate18Errors[keyof ClientContactUpdate18Errors];
 
-export type ClientContactUpdateResponses = {
+export type ClientContactUpdate18Responses = {
   /**
    * `ClientContactResource`
    */
@@ -778,7 +850,81 @@ export type ClientContactUpdateResponses = {
   };
 };
 
-export type ClientContactUpdateResponse = ClientContactUpdateResponses[keyof ClientContactUpdateResponses];
+export type ClientContactUpdate18Response = ClientContactUpdate18Responses[keyof ClientContactUpdate18Responses];
+
+export type ClientsContactsUpdateData = {
+  body?: UpdateClientContactRequest;
+  path: {
+    /**
+     * The client ID
+     */
+    client: number;
+    /**
+     * The contact ID
+     */
+    contact: number;
+  };
+  query?: never;
+  url: '/clients/{client}/contacts/{contact}';
+};
+
+export type ClientsContactsUpdateErrors = {
+  /**
+   * Unauthenticated
+   */
+  401: {
+    /**
+     * Error overview.
+     */
+    message: string;
+  };
+  /**
+   * Authorization error
+   */
+  403: {
+    /**
+     * Error overview.
+     */
+    message: string;
+  };
+  /**
+   * Not found
+   */
+  404: {
+    /**
+     * Error overview.
+     */
+    message: string;
+  };
+  /**
+   * Validation error
+   */
+  422: {
+    /**
+     * Errors overview.
+     */
+    message: string;
+    /**
+     * A detailed description of each field that failed validation.
+     */
+    errors: {
+      [key: string]: Array<string>;
+    };
+  };
+};
+
+export type ClientsContactsUpdateError = ClientsContactsUpdateErrors[keyof ClientsContactsUpdateErrors];
+
+export type ClientsContactsUpdateResponses = {
+  /**
+   * `ClientContactResource`
+   */
+  200: {
+    data: ClientContactResource;
+  };
+};
+
+export type ClientsContactsUpdateResponse = ClientsContactsUpdateResponses[keyof ClientsContactsUpdateResponses];
 
 export type UserCurrentData = {
   body?: never;

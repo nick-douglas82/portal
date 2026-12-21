@@ -39,6 +39,9 @@ class ClientManagementTest extends TestCase
             'name' => '  Acme Group  ',
             'notes' => 'Updated',
         ])->assertOk()->assertJsonPath('data.name', 'Acme Group');
+
+        $this->putJson('/api/clients/'.$client->id, ['notes' => 'PUT update'])
+            ->assertOk()->assertJsonPath('data.notes', 'PUT update');
     }
 
     public function test_active_names_are_unique_per_owner_across_types_and_archived_names_are_reusable(): void
@@ -97,6 +100,9 @@ class ClientManagementTest extends TestCase
         $this->patchJson('/api/clients/'.$client->id.'/contacts/'.$contact['id'], [
             'job_title' => 'Director',
         ])->assertOk()->assertJsonPath('data.job_title', 'Director');
+        $this->putJson('/api/clients/'.$client->id.'/contacts/'.$contact['id'], [
+            'job_title' => 'Senior Director',
+        ])->assertOk()->assertJsonPath('data.job_title', 'Senior Director');
         $this->deleteJson('/api/clients/'.$client->id.'/contacts/'.$contact['id'])->assertNoContent();
 
         $this->postJson('/api/clients/'.$client->id.'/contacts', ['name' => 'John Doe'])->assertCreated();
@@ -121,6 +127,35 @@ class ClientManagementTest extends TestCase
         $foreign = Client::factory()->for($otherUser)->create();
         $this->getJson('/api/clients/'.$foreign->id)->assertNotFound();
         $this->deleteJson('/api/clients/'.$foreign->id)->assertNotFound();
+    }
+
+    public function test_archived_clients_can_be_restored_and_contacts_become_available_again(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->for($user)->create();
+        $contact = $client->contacts()->create(['name' => 'Jane Doe']);
+        $client->delete();
+
+        $this->postJson('/api/clients/'.$client->id.'/restore')
+            ->assertOk()->assertJsonPath('data.archived_at', null);
+        $this->getJson('/api/clients/'.$client->id.'/contacts')
+            ->assertOk()->assertJsonPath('data.0.id', $contact->id);
+    }
+
+    public function test_cross_owner_client_and_contact_mutations_are_not_found(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $client = Client::factory()->for($otherUser)->create();
+        $contact = $client->contacts()->create(['name' => 'Foreign Contact']);
+        Sanctum::actingAs($owner);
+
+        $this->patchJson('/api/clients/'.$client->id, ['name' => 'Changed'])->assertNotFound();
+        $this->postJson('/api/clients/'.$client->id.'/restore')->assertNotFound();
+        $this->postJson('/api/clients/'.$client->id.'/contacts', ['name' => 'New'])->assertNotFound();
+        $this->patchJson('/api/clients/'.$client->id.'/contacts/'.$contact->id, ['name' => 'Changed'])->assertNotFound();
+        $this->deleteJson('/api/clients/'.$client->id.'/contacts/'.$contact->id)->assertNotFound();
     }
 
     public function test_client_and_contact_validation_and_duplicate_updates_are_rejected(): void

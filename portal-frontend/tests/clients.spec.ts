@@ -113,6 +113,58 @@ test('archived clients do not expose contact mutations', async ({ page }) => {
   await page.goto('/clients/1')
   await expect(page.getByText('Restore it to manage contacts.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add contact' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit client' })).toHaveCount(0)
+})
+
+test('detail page archives an active client and shows failures', async ({
+  page,
+}) => {
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({
+      json: { data: { id: 1, name: 'Taylor', email: 'taylor@example.com' } },
+    }),
+  )
+  await page.route('**/api/clients/1', async (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          id: 1,
+          type: 'company',
+          name: 'Acme',
+          email: null,
+          phone: null,
+          website: null,
+          notes: null,
+          archived_at: null,
+          contacts: [],
+        },
+      },
+    }),
+  )
+  await page.route('**/api/clients/1/contacts', async (route) =>
+    route.fulfill({ json: { data: [], meta: {}, links: {} } }),
+  )
+  await page.route('**/api/clients/1', async (route) => {
+    if (route.request().method() === 'DELETE')
+      return route.fulfill({ status: 500, json: { message: 'Server error' } })
+    return route.fulfill({
+      json: {
+        data: {
+          id: 1,
+          type: 'company',
+          name: 'Acme',
+          archived_at: null,
+          contacts: [],
+        },
+      },
+    })
+  })
+  await page.goto('/clients/1')
+  await page.getByRole('button', { name: 'Archive' }).click()
+  await expect(
+    page.getByText('Unable to archive this client. Please try again.'),
+  ).toBeVisible()
 })
 
 test('creating a client sends the typed payload', async ({ page }) => {

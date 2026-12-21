@@ -5,8 +5,10 @@ import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { Card, CardContent, CardHeader } from '../../../components/ui/Card'
 import {
+  useArchiveClientMutation,
   useDeleteContactMutation,
   useCreateContactMutation,
+  useRestoreClientMutation,
   useUpdateContactMutation,
 } from '../mutations'
 import { useClientQuery, useContactsQuery } from '../queries'
@@ -17,6 +19,8 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
   const client = useClientQuery(clientId)
   const archived = Boolean(client.data?.archived_at)
   const contacts = useContactsQuery(clientId, !archived)
+  const archive = useArchiveClientMutation(clientId)
+  const restore = useRestoreClientMutation(clientId)
   const [editingContact, setEditingContact] = useState<number | 'new' | null>(
     null,
   )
@@ -46,19 +50,45 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
           <h1>{current.name}</h1>
         </div>
         <div className="button-row">
-          <Button
-            variant="secondary"
-            onClick={() =>
-              void navigate({
-                to: '/clients/$clientId/edit',
-                params: { clientId: String(clientId) },
-              })
-            }
-          >
-            Edit client
-          </Button>
+          {!archived && (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  void navigate({
+                    to: '/clients/$clientId/edit',
+                    params: { clientId: String(clientId) },
+                  })
+                }
+              >
+                Edit client
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={archive.isPending}
+                onClick={() => archive.mutate()}
+              >
+                Archive
+              </Button>
+            </>
+          )}
+          {archived && (
+            <Button
+              variant="secondary"
+              disabled={restore.isPending}
+              onClick={() => restore.mutate()}
+            >
+              Restore
+            </Button>
+          )}
         </div>
       </div>
+      {archive.isError && (
+        <Alert>Unable to archive this client. Please try again.</Alert>
+      )}
+      {restore.isError && (
+        <Alert>Unable to restore this client. Please try again.</Alert>
+      )}
       <div className="detail-grid">
         <Card>
           <CardHeader>

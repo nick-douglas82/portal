@@ -111,7 +111,7 @@ class ClientController extends Controller
         }
 
         $client->restore();
-        $client->load('contacts');
+        $client->refresh()->load('contacts');
 
         return new ClientResource($client);
     }
