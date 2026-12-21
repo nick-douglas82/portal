@@ -293,3 +293,86 @@ test('archive and restore succeed from the client list', async ({ page }) => {
   await page.getByRole('button', { name: 'Restore' }).click()
   await expect(page.getByRole('button', { name: 'Archive' })).toBeVisible()
 })
+
+test('active client supports contact create, edit, and delete', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.confirm = () => true
+  })
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({
+      json: { data: { id: 1, name: 'Taylor', email: 'taylor@example.com' } },
+    }),
+  )
+  let contacts = [
+    {
+      id: 1,
+      name: 'Jane Doe',
+      email: 'jane@example.com',
+      phone: null,
+      job_title: 'Manager',
+    },
+  ]
+  await page.route('**/api/clients/1', async (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          id: 1,
+          type: 'company',
+          name: 'Acme',
+          email: null,
+          phone: null,
+          website: null,
+          notes: null,
+          archived_at: null,
+          contacts,
+        },
+      },
+    }),
+  )
+  await page.route('**/api/clients/1/contacts', async (route) => {
+    if (route.request().method() === 'POST') {
+      contacts = [
+        ...contacts,
+        {
+          id: 2,
+          name: 'John Smith',
+          email: null,
+          phone: null,
+          job_title: null,
+        },
+      ]
+      return route.fulfill({ status: 201, json: { data: contacts[1] } })
+    }
+    return route.fulfill({ json: { data: contacts, meta: {}, links: {} } })
+  })
+  await page.route('**/api/clients/1/contacts/**', async (route) => {
+    if (route.request().method() === 'PUT') {
+      contacts[0] = { ...contacts[0], job_title: 'Director' }
+      return route.fulfill({ json: { data: contacts[0] } })
+    }
+    if (route.request().method() === 'DELETE') {
+      contacts = contacts.filter((contact) => contact.id !== 1)
+      return route.fulfill({ status: 200, json: {} })
+    }
+    return route.fulfill({ json: { data: contacts[0] } })
+  })
+  await page.goto('/clients/1')
+  await expect(page.getByText('Jane Doe')).toBeVisible()
+  await page.getByRole('button', { name: 'Add contact' }).click()
+  await page.getByLabel('Name').last().fill('John Smith')
+  await page.getByRole('button', { name: 'Save contact' }).click()
+  await expect(page.getByText('John Smith')).toBeVisible()
+  await page.getByRole('button', { name: 'Edit', exact: true }).first().click()
+  await page.getByLabel('Job title').fill('Director')
+  await page.getByRole('button', { name: 'Save contact' }).click()
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === 'DELETE' &&
+        response.url().includes('/contacts/2'),
+    ),
+    page.getByRole('button', { name: 'Delete' }).first().click(),
+  ])
+})

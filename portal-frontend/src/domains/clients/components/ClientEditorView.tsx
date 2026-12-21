@@ -9,6 +9,7 @@ import { ClientForm } from './ClientForm'
 import { useCreateClientMutation, useUpdateClientMutation } from '../mutations'
 import { useClientQuery } from '../queries'
 import { Alert } from '../../../components/ui/Alert'
+import { Button } from '../../../components/ui/Button'
 
 export function NewClientView() {
   const navigate = useNavigate()
@@ -43,7 +44,12 @@ export function EditClientView({ clientId }: { clientId: number }) {
   if (query.isError || !query.data)
     return (
       <main className="page-shell">
-        <Alert>Unable to load this client.</Alert>
+        <Alert>
+          Unable to load this client.
+          <Button variant="secondary" onClick={() => void query.refetch()}>
+            Retry
+          </Button>
+        </Alert>
       </main>
     )
   return (

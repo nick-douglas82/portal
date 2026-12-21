@@ -94,12 +94,18 @@ export function ClientForm({
         Name
         <Input
           required
-          aria-invalid={Boolean(fieldErrors.name?.length)}
+          aria-invalid={
+            Boolean(validationError && !values.name.trim()) ||
+            Boolean(fieldErrors.name?.length)
+          }
+          aria-describedby={
+            fieldErrors.name?.length ? 'client-name-error' : undefined
+          }
           value={values.name}
           onChange={(event) => update('name', event.target.value)}
         />
         {fieldErrors.name?.map((message) => (
-          <span className="field-error" key={message}>
+          <span className="field-error" id="client-name-error" key={message}>
             {message}
           </span>
         ))}
@@ -109,11 +115,14 @@ export function ClientForm({
         <Input
           type="email"
           aria-invalid={Boolean(fieldErrors.email?.length)}
+          aria-describedby={
+            fieldErrors.email?.length ? 'client-email-error' : undefined
+          }
           value={values.email}
           onChange={(event) => update('email', event.target.value)}
         />
         {fieldErrors.email?.map((message) => (
-          <span className="field-error" key={message}>
+          <span className="field-error" id="client-email-error" key={message}>
             {message}
           </span>
         ))}
@@ -130,11 +139,14 @@ export function ClientForm({
         <Input
           type="url"
           aria-invalid={Boolean(fieldErrors.website?.length)}
+          aria-describedby={
+            fieldErrors.website?.length ? 'client-website-error' : undefined
+          }
           value={values.website}
           onChange={(event) => update('website', event.target.value)}
         />
         {fieldErrors.website?.map((message) => (
-          <span className="field-error" key={message}>
+          <span className="field-error" id="client-website-error" key={message}>
             {message}
           </span>
         ))}

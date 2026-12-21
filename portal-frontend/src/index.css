@@ -174,10 +174,13 @@ body {
 }
 .page-heading {
   margin: 12px 0 28px;
+  align-items: flex-start;
+  flex-wrap: wrap;
 }
 .page-heading h1 {
   margin: 0;
   font-size: 36px;
+  overflow-wrap: anywhere;
 }
 .eyebrow {
   color: #64748b;

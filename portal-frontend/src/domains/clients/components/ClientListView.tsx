@@ -65,7 +65,12 @@ export function ClientListView() {
       </Card>
       {query.isLoading && <p className="state">Loading clients…</p>}
       {query.isError && (
-        <Alert>Unable to load clients. Please try again.</Alert>
+        <Alert>
+          Unable to load clients. Please try again.
+          <Button variant="secondary" onClick={() => void query.refetch()}>
+            Retry
+          </Button>
+        </Alert>
       )}
       {query.data?.data.length === 0 && (
         <Card>

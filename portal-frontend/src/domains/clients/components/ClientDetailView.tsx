@@ -35,7 +35,12 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
   if (client.isError || !client.data)
     return (
       <main className="page-shell">
-        <Alert>Unable to load this client.</Alert>
+        <Alert>
+          Unable to load this client.
+          <Button variant="secondary" onClick={() => void client.refetch()}>
+            Retry
+          </Button>
+        </Alert>
       </main>
     )
   const current = client.data
