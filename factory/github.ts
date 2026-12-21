@@ -5,6 +5,19 @@ export const repository = "nick-douglas82/portal";
 export const owner = "nick-douglas82";
 export const baseBranch = "main";
 
+export function verifyGithubAccess(github: (argumentsList: string[]) => string): void {
+  let login: string;
+  try {
+    login = github(["api", "--hostname", "github.com", "user", "--jq", ".login"]).trim();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error("GitHub API identity could not be verified in this execution context. "
+      + "Check network and credential access using the supported approval mechanism before changing authentication. "
+      + "Original error: " + message);
+  }
+  requireCondition(login === owner, "GitHub API identity does not match the Portal owner (" + owner + ").");
+}
+
 export type Issue = { number: number; title: string; body: string; state: string };
 export type IssueComment = { id: number; body: string; user: { login: string }; author_association: string; created_at: string; updated_at: string };
 export type PullRequest = {
