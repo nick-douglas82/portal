@@ -19,10 +19,14 @@ class ClientSeederTest extends TestCase
 
         Artisan::call('db:seed', ['--class' => ClientSeeder::class]);
 
-        $this->assertSame(100, Client::query()->where('user_id', $user->id)->count());
-        $this->assertSame(50, Client::query()->where('user_id', $user->id)->where('type', 'company')->count());
-        $this->assertSame(50, Client::query()->where('user_id', $user->id)->where('type', 'individual')->count());
-        $this->assertGreaterThan(0, Client::query()->where('user_id', $user->id)->has('contacts')->count());
-        $this->assertSame(100, Client::query()->where('user_id', $user->id)->distinct('name_key')->count('name_key'));
+        $clients = Client::withTrashed()->where('user_id', $user->id);
+
+        $this->assertSame(100, (clone $clients)->count());
+        $this->assertSame(50, (clone $clients)->where('type', 'company')->count());
+        $this->assertSame(50, (clone $clients)->where('type', 'individual')->count());
+        $this->assertSame(80, (clone $clients)->whereNull('deleted_at')->count());
+        $this->assertSame(20, (clone $clients)->whereNotNull('deleted_at')->count());
+        $this->assertGreaterThan(0, (clone $clients)->has('contacts')->count());
+        $this->assertSame(100, (clone $clients)->distinct('name_key')->count('name_key'));
     }
 }

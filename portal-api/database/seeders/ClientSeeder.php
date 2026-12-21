@@ -40,6 +40,10 @@ class ClientSeeder extends Seeder
                 ->count($index % 4)
                 ->for($client)
                 ->create();
+
+            if ($index % 5 === 0) {
+                $client->delete();
+            }
         }
     }
 
