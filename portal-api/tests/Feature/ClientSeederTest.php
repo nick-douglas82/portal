@@ -26,7 +26,17 @@ class ClientSeederTest extends TestCase
         $this->assertSame(50, (clone $clients)->where('type', 'individual')->count());
         $this->assertSame(80, (clone $clients)->whereNull('deleted_at')->count());
         $this->assertSame(20, (clone $clients)->whereNotNull('deleted_at')->count());
-        $this->assertGreaterThan(0, (clone $clients)->has('contacts')->count());
         $this->assertSame(100, (clone $clients)->distinct('name_key')->count('name_key'));
+
+        $contactDistribution = (clone $clients)
+            ->withCount('contacts')
+            ->get()
+            ->groupBy('contacts_count')
+            ->map->count();
+
+        $this->assertSame(25, $contactDistribution->get(0));
+        $this->assertSame(25, $contactDistribution->get(1));
+        $this->assertSame(25, $contactDistribution->get(2));
+        $this->assertSame(25, $contactDistribution->get(3));
     }
 }
