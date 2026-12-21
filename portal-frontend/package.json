@@ -9,6 +9,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "oxlint",
+    "test": "playwright test",
+    "test:e2e": "playwright test",
     "preview": "vite preview",
     "generate:api": "openapi-ts"
   },
@@ -29,6 +31,7 @@
     "oxlint": "^1.97.0",
     "prettier": "^3.10.3",
     "typescript": "~7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "@playwright/test": "^1.57.0"
   }
 }

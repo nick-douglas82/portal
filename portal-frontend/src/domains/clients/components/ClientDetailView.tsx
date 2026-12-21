@@ -1,0 +1,178 @@
+import { useState } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+
+import { Alert } from '../../../components/ui/Alert'
+import { Button } from '../../../components/ui/Button'
+import { Card, CardContent, CardHeader } from '../../../components/ui/Card'
+import {
+  useDeleteContactMutation,
+  useCreateContactMutation,
+  useUpdateContactMutation,
+} from '../mutations'
+import { useClientQuery, useContactsQuery } from '../queries'
+import { ContactForm } from './ContactForm'
+
+export function ClientDetailView({ clientId }: { clientId: number }) {
+  const navigate = useNavigate()
+  const client = useClientQuery(clientId)
+  const contacts = useContactsQuery(clientId)
+  const [editingContact, setEditingContact] = useState<number | 'new' | null>(
+    null,
+  )
+  const deleteContact = useDeleteContactMutation(clientId)
+  const createContact = useCreateContactMutation(clientId)
+  if (client.isLoading)
+    return (
+      <main className="page-shell">
+        <p className="state">Loading client…</p>
+      </main>
+    )
+  if (client.isError || !client.data)
+    return (
+      <main className="page-shell">
+        <Alert>Unable to load this client.</Alert>
+      </main>
+    )
+  const current = client.data
+  return (
+    <main className="page-shell">
+      <Link className="back-link" to="/clients">
+        ← All clients
+      </Link>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">{current.type}</p>
+          <h1>{current.name}</h1>
+        </div>
+        <div className="button-row">
+          <Button
+            variant="secondary"
+            onClick={() =>
+              void navigate({
+                to: '/clients/$clientId/edit',
+                params: { clientId: String(clientId) },
+              })
+            }
+          >
+            Edit client
+          </Button>
+        </div>
+      </div>
+      <div className="detail-grid">
+        <Card>
+          <CardHeader>
+            <h2>Details</h2>
+          </CardHeader>
+          <CardContent>
+            <dl className="details">
+              <dt>Email</dt>
+              <dd>{current.email || '—'}</dd>
+              <dt>Phone</dt>
+              <dd>{current.phone || '—'}</dd>
+              <dt>Website</dt>
+              <dd>{current.website || '—'}</dd>
+              <dt>Notes</dt>
+              <dd>{current.notes || '—'}</dd>
+            </dl>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <div className="section-heading">
+              <h2>Contacts</h2>
+              {editingContact === null && (
+                <Button onClick={() => setEditingContact('new')}>
+                  Add contact
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            {contacts.isLoading && <p className="state">Loading contacts…</p>}
+            {contacts.isError && <Alert>Unable to load contacts.</Alert>}
+            {editingContact === 'new' && (
+              <ContactForm
+                onCancel={() => setEditingContact(null)}
+                onSubmit={async (input) => {
+                  await createContact.mutateAsync(input)
+                  setEditingContact(null)
+                }}
+                error={
+                  createContact.isError ? 'Unable to save contact.' : undefined
+                }
+              />
+            )}
+            {editingContact !== 'new' && contacts.data?.data.length === 0 && (
+              <p>No contacts yet.</p>
+            )}
+            {editingContact !== 'new' && (
+              <div className="contact-list">
+                {contacts.data?.data.map((contact) =>
+                  editingContact === contact.id ? (
+                    <ContactEditor
+                      key={contact.id}
+                      clientId={clientId}
+                      contact={contact}
+                      onDone={() => setEditingContact(null)}
+                    />
+                  ) : (
+                    <div className="contact-row" key={contact.id}>
+                      <div>
+                        <strong>{contact.name}</strong>
+                        <p>
+                          {contact.job_title || 'Contact'}
+                          {contact.email && ` · ${contact.email}`}
+                        </p>
+                      </div>
+                      <div className="button-row">
+                        <Button
+                          variant="ghost"
+                          onClick={() => setEditingContact(contact.id)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant="danger"
+                          disabled={deleteContact.isPending}
+                          onClick={() => {
+                            if (window.confirm(`Delete ${contact.name}?`))
+                              deleteContact.mutate(contact.id)
+                          }}
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </main>
+  )
+}
+
+function ContactEditor({
+  clientId,
+  contact,
+  onDone,
+}: {
+  clientId: number
+  contact: import('../../../api/generated').ClientContactResource
+  onDone: () => void
+}) {
+  const mutation = useUpdateContactMutation(clientId, contact.id)
+  return (
+    <ContactForm
+      contact={contact}
+      onCancel={onDone}
+      onSubmit={async (input) => {
+        await mutation.mutateAsync(input)
+        onDone()
+      }}
+      error={mutation.isError ? 'Unable to update contact.' : undefined}
+    />
+  )
+}
