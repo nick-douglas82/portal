@@ -128,7 +128,15 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
               <p className="state">Loading contacts…</p>
             )}
             {!archived && contacts.isError && (
-              <Alert>Unable to load contacts.</Alert>
+              <Alert>
+                Unable to load contacts.
+                <Button
+                  variant="secondary"
+                  onClick={() => void contacts.refetch()}
+                >
+                  Retry
+                </Button>
+              </Alert>
             )}
             {!archived && editingContact === 'new' && (
               <ContactForm

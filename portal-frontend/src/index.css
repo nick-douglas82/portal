@@ -177,6 +177,13 @@ body {
   align-items: flex-start;
   flex-wrap: wrap;
 }
+.contact-row {
+  flex-wrap: wrap;
+}
+.contact-row > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .page-heading h1 {
   margin: 0;
   font-size: 36px;
