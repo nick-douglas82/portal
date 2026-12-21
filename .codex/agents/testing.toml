@@ -1,6 +1,5 @@
 name = "portal-testing"
 description = "Independently review regression coverage and validation evidence."
-sandbox_mode = "read-only"
 developer_instructions = """
 Review tests against acceptance criteria and failures, including negative cases. Inspect deterministic validation output. Missing required runtime test tooling or unjustified coverage gaps are blockers. Do not edit anything. Return blocking findings with file references and a pass/fail verdict.
 """

@@ -23,10 +23,11 @@ export function approvalText(revision: string): string { return "approve " + rev
 export function findApproval(job: Job, comments: IssueComment[]): Approval | null {
   if (!job.revision || !job.approvalRequestedAt) return null;
   const requestedAt = Date.parse(job.approvalRequestedAt);
+  if (!Number.isFinite(requestedAt)) return null;
   const comment = comments.find(comment => comment.user?.login === owner
     && comment.author_association === "OWNER"
     && comment.body === approvalText(job.revision!)
-    && Date.parse(comment.created_at) > Math.floor(requestedAt / 1000) * 1000
+    && Date.parse(comment.created_at) > requestedAt
     && comment.created_at === comment.updated_at
     && (!job.approval || comment.id === job.approval.commentId));
   return comment ? { revision: job.revision, commentId: comment.id, author: owner } : null;

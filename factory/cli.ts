@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { configureProject, initializeProject, syncProject } from "./project.ts";
@@ -70,6 +70,19 @@ function readPullRequest(number: number): PullRequest {
   return githubJson<PullRequest>(["pr", "view", String(number), "--repo", repository, "--json", "number,state,headRefName,headRefOid,baseRefName,isCrossRepository,isDraft,mergedBy,url"]);
 }
 
+function discoverPonytailSkills(directory: string, depth = 0): string[] {
+  if (depth > 7 || !existsSync(directory)) return [];
+  try {
+    return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) return discoverPonytailSkills(path, depth + 1);
+      return entry.name === "SKILL.md" && /(?:^|[/\\])ponytail(?:-review)?[/\\]SKILL\.md$/.test(path) ? [path] : [];
+    });
+  } catch {
+    return [];
+  }
+}
+
 function requirePonytail(): string {
   const candidates = [
     process.env.PORTAL_PONYTAIL_SKILL,
@@ -78,6 +91,7 @@ function requirePonytail(): string {
       join(homedir(), ".codex/skills", name, "SKILL.md"),
       join(root, ".agents/skills", name, "SKILL.md"),
     ]),
+    ...discoverPonytailSkills(join(homedir(), ".codex/plugins/cache")).sort((left, right) => Number(left.includes("/.openclaw/")) - Number(right.includes("/.openclaw/"))),
   ];
   const path = candidates.find(path => path && existsSync(path) && /^name:\s*["']?(?:ponytail-review|ponytail)["']?\s*$/m.test(readFileSync(path, "utf8")));
   requireCondition(path, "Ponytail skill not found. Set PORTAL_PONYTAIL_SKILL to its installed SKILL.md.");

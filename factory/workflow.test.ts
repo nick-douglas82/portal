@@ -82,7 +82,10 @@ describe("workflow gates", () => {
   });
   test("QUICK cannot skip security, testing or Ponytail", () => {
     expect(requiredRoles("QUICK")).toEqual(["code-quality", "security", "testing", "ponytail"]);
+    expect(requiredRoles("STANDARD")).toEqual(["code-quality", "security", "testing", "ponytail", "architecture"]);
     expect(requiredRoles("DEEP")).toContain("architecture");
+    expect(requiredRoles("DEEP", "frontend")).toEqual(["code-quality", "security", "testing", "ponytail", "architecture", "ui-ux"]);
+    expect(requiredRoles("QUICK", "full-stack")).toEqual(["code-quality", "security", "testing", "ponytail", "architecture", "ui-ux"]);
   });
   test("PR cannot be marked ready without CI or completed without verified human merge", () => {
     const job = attachPullRequest(reviewed(), 4, commit);
@@ -108,6 +111,7 @@ describe("GitHub boundary data", () => {
     expect(findApproval(pending(), [{ ...comment, user: { login: "other" } }])).toBeNull();
     expect(findApproval(pending(), [{ ...comment, author_association: "NONE" }])).toBeNull();
     expect(findApproval(pending(), [{ ...comment, created_at: now }])).toBeNull();
+    expect(findApproval(specify(createJob(2, "STANDARD", "2026-01-01T12:00:00.500Z"), revision, "2026-01-01T12:00:00.500Z"), [{ ...comment, created_at: "2026-01-01T12:00:00Z", updated_at: "2026-01-01T12:00:00Z" }])).toBeNull();
     expect(findApproval(pending(), [{ ...comment, updated_at: "2026-01-01T12:02:00Z" }])).toBeNull();
     expect(findApproval(approve(pending(), approval), [{ ...comment, id: 456 }])).toBeNull();
   });
