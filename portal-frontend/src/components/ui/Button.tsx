@@ -18,15 +18,8 @@ const buttonVariants = cva('button', {
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
   VariantProps<typeof buttonVariants>
 
-export function Button({
-  className,
-  variant,
-  ...props
-}: ButtonProps) {
+export function Button({ className, variant, ...props }: ButtonProps) {
   return (
-    <button
-      className={cn(buttonVariants({ variant }), className)}
-      {...props}
-    />
+    <button className={cn(buttonVariants({ variant }), className)} {...props} />
   )
 }
