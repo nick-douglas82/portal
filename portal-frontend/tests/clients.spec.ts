@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 test('authenticated client list supports search, status filtering and empty state', async ({
   page,
 }) => {
+  let requestedStatus = ''
   await page.route('**/api/user', async (route) =>
     route.fulfill({
       json: { data: { id: 1, name: 'Taylor', email: 'taylor@example.com' } },
@@ -10,6 +11,7 @@ test('authenticated client list supports search, status filtering and empty stat
   )
   await page.route('**/api/clients**', async (route) => {
     const url = new URL(route.request().url())
+    requestedStatus = url.searchParams.get('status') ?? ''
     if (url.searchParams.get('search') === 'missing')
       return route.fulfill({
         json: {
@@ -42,6 +44,8 @@ test('authenticated client list supports search, status filtering and empty stat
   await page.goto('/clients')
   await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Acme' })).toBeVisible()
+  await page.getByLabel('Client status').selectOption('archived')
+  await expect.poll(() => requestedStatus).toBe('archived')
   await page.getByLabel('Search clients').fill('missing')
   await expect(
     page.getByRole('heading', { name: 'No clients found' }),
@@ -353,7 +357,7 @@ test('active client supports contact create, edit, and delete', async ({
       return route.fulfill({ json: { data: contacts[0] } })
     }
     if (route.request().method() === 'DELETE') {
-      contacts = contacts.filter((contact) => contact.id !== 1)
+      contacts = contacts.filter((contact) => contact.id !== 2)
       return route.fulfill({ status: 200, json: {} })
     }
     return route.fulfill({ json: { data: contacts[0] } })
@@ -371,8 +375,13 @@ test('active client supports contact create, edit, and delete', async ({
     page.waitForResponse(
       (response) =>
         response.request().method() === 'DELETE' &&
-        response.url().includes('/contacts/2'),
+        response.url().includes('/api/clients/1/contacts/'),
     ),
-    page.getByRole('button', { name: 'Delete' }).first().click(),
+    page
+      .getByText('John Smith')
+      .locator('../..')
+      .getByRole('button', { name: 'Delete' })
+      .click(),
   ])
+  await expect(page.getByText('John Smith')).toHaveCount(0)
 })
