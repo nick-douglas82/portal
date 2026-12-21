@@ -32,6 +32,11 @@ class ClientManagementTest extends TestCase
             ->assertJsonPath('data.name', 'Acme Inc')
             ->assertJsonPath('data.type', 'company');
 
+        $this->postJson('/api/clients', [
+            'type' => 'individual',
+            'name' => 'Taylor Client',
+        ])->assertCreated()->assertJsonPath('data.type', 'individual');
+
         $client = Client::firstOrFail();
         $this->assertSame('acme inc', $client->name_key);
 

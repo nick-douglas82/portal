@@ -68,6 +68,7 @@ class ClientController extends Controller
     public function update(UpdateClientRequest $request, Client $client): ClientResource
     {
         $this->ensureOwner($request, $client);
+        abort_if($client->trashed(), 404);
         $data = $request->validated();
 
         if (array_key_exists('name', $data)) {
