@@ -94,6 +94,7 @@ export function checkCommit(directory: string, base: string, commit: string): st
     }
     if (scope !== "factory") {
       const frontend = join(source, "portal-frontend");
+      rmSync(join(frontend, ".env"), { force: true });
       const contract = join(frontend, "src/api/openapi.json");
       requireCondition(fingerprint(contract) === fingerprint(join(source, "portal-api/contract/openapi.json")), "Frontend OpenAPI snapshot differs from API contract.");
       const generated = join(frontend, "src/api/generated");

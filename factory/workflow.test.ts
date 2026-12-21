@@ -5,7 +5,7 @@ import { join } from "node:path";
 import {
   approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob,
   invalidateEvidence, markReady, recordReview, recordValidation, requiredRoles,
-  requirePassingEvidence, specify, type Evidence, type Job,
+  requirePassingEvidence, resetApproval, specify, type Evidence, type Job,
 } from "./workflow.ts";
 import { JobStore } from "./store.ts";
 import { approvalText, findApproval, owner, specificationRevision, verifyPullRequest, type IssueComment, type PullRequest } from "./github.ts";
@@ -43,6 +43,15 @@ describe("workflow gates", () => {
     expect(job.validation).toBeNull();
     expect(job.reviews).toEqual({});
     expect(job.worktree).toEqual(worktree);
+  });
+  test("resetting approval clears remediation blockers", () => {
+    const reset = resetApproval({ ...reviewed(), blocked: "Remediation limit reached", remediationAttempts: 3 }, now);
+    expect(reset.stage).toBe("awaiting-spec-approval");
+    expect(reset.approval).toBeNull();
+    expect(reset.validation).toBeNull();
+    expect(reset.reviews).toEqual({});
+    expect(reset.remediationAttempts).toBe(0);
+    expect(reset.blocked).toBeNull();
   });
   test("failed validation requires remediation and does not allow review", () => {
     const job = recordValidation(beginValidation(implementation()), failing);

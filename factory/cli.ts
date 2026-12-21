@@ -8,7 +8,7 @@ import { JobStore } from "./store.ts";
 import {
   approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob,
   invalidateEvidence, markReady, recordReview, recordValidation, requireActive,
-  requireApproval, requireCondition, requirePassingEvidence, requiredRoles, specify,
+  requireApproval, requireCondition, requirePassingEvidence, requiredRoles, resetApproval, specify,
   type Evidence, type Job, type Mode, type Role, type Verdict,
 } from "./workflow.ts";
 import {
@@ -137,7 +137,7 @@ function reconcile(job: Job, allowClosed = false): Job {
   }
   if (job.approval && !findApproval(job, readComments(job.issue))) {
     draftIfOpen(job);
-    store.save({ ...job, stage: "awaiting-spec-approval", approval: null, approvalRequestedAt: new Date().toISOString(), validation: null, reviews: {}, ready: false });
+    store.save(resetApproval(job, new Date().toISOString()));
     throw new Error("Approval is missing or edited. Obtain a fresh human approval.");
   }
   if (job.worktree) {

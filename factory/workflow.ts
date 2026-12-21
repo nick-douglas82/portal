@@ -85,6 +85,13 @@ export function approve(job: Job, approval: Approval): Job {
   return { ...job, approval, stage: "implementation" };
 }
 
+export function resetApproval(job: Job, requestedAt: string): Job {
+  return {
+    ...job, stage: "awaiting-spec-approval", approval: null, approvalRequestedAt: requestedAt,
+    scope: undefined, validation: null, reviews: {}, remediationAttempts: 0, blocked: null, ready: false,
+  };
+}
+
 export function attachWorktree(job: Job, worktree: Worktree): Job {
   requireActive(job);
   requireApproval(job);
