@@ -30,9 +30,10 @@ export function useClientQuery(clientId: number) {
   })
 }
 
-export function useContactsQuery(clientId: number) {
+export function useContactsQuery(clientId: number, enabled = true) {
   return useQuery({
     queryKey: contactsQueryKey(clientId),
     queryFn: () => listContacts(clientId),
+    enabled,
   })
 }

@@ -15,6 +15,7 @@ type ClientFormProps = {
   onSubmit: (input: StoreClientRequest | UpdateClientRequest) => Promise<void>
   submitLabel: string
   error?: string
+  fieldErrors?: Record<string, string[]>
 }
 
 export function ClientForm({
@@ -22,6 +23,7 @@ export function ClientForm({
   onSubmit,
   submitLabel,
   error,
+  fieldErrors = {},
 }: ClientFormProps) {
   const [values, setValues] = useState({
     type: (client?.type === 'individual' ? 'individual' : 'company') as
@@ -42,6 +44,18 @@ export function ClientForm({
     if (!values.name.trim()) {
       setValidationError('Name is required.')
       return
+    }
+    if (values.email && !/^\S+@\S+\.\S+$/.test(values.email)) {
+      setValidationError('Enter a valid email address.')
+      return
+    }
+    if (values.website) {
+      try {
+        new URL(values.website)
+      } catch {
+        setValidationError('Enter a valid website URL.')
+        return
+      }
     }
     setValidationError('')
     setIsSubmitting(true)
@@ -80,17 +94,29 @@ export function ClientForm({
         Name
         <Input
           required
+          aria-invalid={Boolean(fieldErrors.name?.length)}
           value={values.name}
           onChange={(event) => update('name', event.target.value)}
         />
+        {fieldErrors.name?.map((message) => (
+          <span className="field-error" key={message}>
+            {message}
+          </span>
+        ))}
       </label>
       <label>
         Email
         <Input
           type="email"
+          aria-invalid={Boolean(fieldErrors.email?.length)}
           value={values.email}
           onChange={(event) => update('email', event.target.value)}
         />
+        {fieldErrors.email?.map((message) => (
+          <span className="field-error" key={message}>
+            {message}
+          </span>
+        ))}
       </label>
       <label>
         Phone
@@ -103,9 +129,15 @@ export function ClientForm({
         Website
         <Input
           type="url"
+          aria-invalid={Boolean(fieldErrors.website?.length)}
           value={values.website}
           onChange={(event) => update('website', event.target.value)}
         />
+        {fieldErrors.website?.map((message) => (
+          <span className="field-error" key={message}>
+            {message}
+          </span>
+        ))}
       </label>
       <label>
         Notes

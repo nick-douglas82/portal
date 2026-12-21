@@ -115,6 +115,7 @@ body {
 .app-header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 28px;
   padding: 16px max(24px, calc((100% - 1120px) / 2));
   background: #fff;
@@ -341,12 +342,24 @@ label {
 .contact-form {
   margin-top: 4px;
 }
+.field-error {
+  color: #b91c1c;
+  font-size: 14px;
+  margin-top: 4px;
+}
+input[aria-invalid='true'] {
+  border-color: #b91c1c;
+}
 @media (max-width: 700px) {
   .app-header {
     padding: 14px 16px;
   }
   .page-shell {
     padding: 28px 16px;
+  }
+  .app-header nav {
+    order: 3;
+    flex-basis: 100%;
   }
   .toolbar,
   .detail-grid {

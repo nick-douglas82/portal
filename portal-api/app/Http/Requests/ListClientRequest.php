@@ -27,6 +27,7 @@ class ListClientRequest extends FormRequest
         return [
             'search' => ['nullable', 'string'],
             'status' => ['nullable', 'in:active,archived,all'],
+            'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
         ];
     }

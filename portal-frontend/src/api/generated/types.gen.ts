@@ -95,6 +95,7 @@ export type ClientsIndexData = {
   query?: {
     search?: string | null;
     status?: 'active' | 'archived' | 'all' | null;
+    page?: number | null;
     per_page?: number | null;
   };
   url: '/clients';

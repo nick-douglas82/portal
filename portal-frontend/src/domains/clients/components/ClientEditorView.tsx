@@ -24,6 +24,7 @@ export function NewClientView() {
           await navigate({ to: '/clients' })
         }}
         error={mutation.isError ? getApiError(mutation.error) : undefined}
+        fieldErrors={getApiFieldErrors(mutation.error)}
       />
     </main>
   )
@@ -63,6 +64,7 @@ export function EditClientView({ clientId }: { clientId: number }) {
           })
         }}
         error={mutation.isError ? getApiError(mutation.error) : undefined}
+        fieldErrors={getApiFieldErrors(mutation.error)}
       />
     </main>
   )
@@ -70,6 +72,20 @@ export function EditClientView({ clientId }: { clientId: number }) {
 
 function getApiError(error: unknown): string {
   if (axios.isAxiosError(error) && error.response?.status === 422)
-    return 'Please check the highlighted fields and try again.'
+    return 'Please correct the highlighted fields and try again.'
   return 'Something went wrong. Please try again.'
+}
+
+function getApiFieldErrors(error: unknown): Record<string, string[]> {
+  if (
+    axios.isAxiosError(error) &&
+    error.response?.status === 422 &&
+    typeof error.response.data === 'object' &&
+    error.response.data !== null &&
+    'errors' in error.response.data
+  ) {
+    return error.response.data.errors as Record<string, string[]>
+  }
+
+  return {}
 }

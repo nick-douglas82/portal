@@ -163,6 +163,12 @@ function ClientListItem({
             )}
           </div>
         </div>
+        {archive.isError && (
+          <Alert>Unable to archive this client. Please try again.</Alert>
+        )}
+        {restore.isError && (
+          <Alert>Unable to restore this client. Please try again.</Alert>
+        )}
       </CardContent>
     </Card>
   )

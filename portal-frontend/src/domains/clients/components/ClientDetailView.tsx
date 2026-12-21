@@ -15,7 +15,8 @@ import { ContactForm } from './ContactForm'
 export function ClientDetailView({ clientId }: { clientId: number }) {
   const navigate = useNavigate()
   const client = useClientQuery(clientId)
-  const contacts = useContactsQuery(clientId)
+  const archived = Boolean(client.data?.archived_at)
+  const contacts = useContactsQuery(clientId, !archived)
   const [editingContact, setEditingContact] = useState<number | 'new' | null>(
     null,
   )
@@ -80,7 +81,7 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
           <CardHeader>
             <div className="section-heading">
               <h2>Contacts</h2>
-              {editingContact === null && (
+              {!archived && editingContact === null && (
                 <Button onClick={() => setEditingContact('new')}>
                   Add contact
                 </Button>
@@ -90,7 +91,7 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
           <CardContent>
             {contacts.isLoading && <p className="state">Loading contacts…</p>}
             {contacts.isError && <Alert>Unable to load contacts.</Alert>}
-            {editingContact === 'new' && (
+            {!archived && editingContact === 'new' && (
               <ContactForm
                 onCancel={() => setEditingContact(null)}
                 onSubmit={async (input) => {
@@ -102,10 +103,10 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
                 }
               />
             )}
-            {editingContact !== 'new' && contacts.data?.data.length === 0 && (
-              <p>No contacts yet.</p>
-            )}
-            {editingContact !== 'new' && (
+            {!archived &&
+              editingContact !== 'new' &&
+              contacts.data?.data.length === 0 && <p>No contacts yet.</p>}
+            {!archived && editingContact !== 'new' && (
               <div className="contact-list">
                 {contacts.data?.data.map((contact) =>
                   editingContact === contact.id ? (
@@ -146,6 +147,12 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
                   ),
                 )}
               </div>
+            )}
+            {archived && (
+              <p>This client is archived. Restore it to manage contacts.</p>
+            )}
+            {deleteContact.isError && (
+              <Alert>Unable to delete the contact. Please try again.</Alert>
             )}
           </CardContent>
         </Card>
