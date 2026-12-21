@@ -12,7 +12,7 @@ export function classifyPaths(paths: string[]): Scope {
     else requireCondition(
       path.startsWith("factory/") || path.startsWith(".agents/skills/portal-factory/") ||
       path.startsWith(".codex/agents/") ||
-      [".gitignore", "AGENTS.md", "README.md", ".github/workflows/portal-factory.yml"].includes(path),
+      [".codex/config.toml", ".gitignore", "AGENTS.md", "README.md", ".github/workflows/portal-factory.yml"].includes(path),
       "Unclassified change: " + path,
     );
   }

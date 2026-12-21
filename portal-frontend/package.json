@@ -9,6 +9,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "oxlint",
+    "test": "playwright install chromium && playwright test",
+    "test:e2e": "playwright test",
     "preview": "vite preview",
     "generate:api": "openapi-ts"
   },
@@ -16,6 +18,7 @@
     "@tanstack/react-query": "^5.90.16",
     "@tanstack/react-router": "^1.171.0",
     "axios": "^1.13.2",
+    "class-variance-authority": "^0.7.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -29,6 +32,7 @@
     "oxlint": "^1.97.0",
     "prettier": "^3.10.3",
     "typescript": "~7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "@playwright/test": "^1.57.0"
   }
 }

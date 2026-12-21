@@ -1,2 +1,3 @@
-# OpenAPI generator output is verified by regeneration, not hand-formatted.
-/src/api/generated/
+# The contract snapshot is copied from the backend and must remain byte-identical.
+src/api/openapi.json
+src/api/generated/

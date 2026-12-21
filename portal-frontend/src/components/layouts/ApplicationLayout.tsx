@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Outlet, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 
@@ -36,16 +36,26 @@ export function ApplicationLayout() {
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => void handleLogout()}
-        disabled={isLoggingOut}
-      >
-        {isLoggingOut ? 'Signing out…' : 'Sign out'}
-      </button>
+    <div className="application-shell">
+      <header className="app-header">
+        <Link className="brand" to="/dashboard">
+          Portal
+        </Link>
+        <nav aria-label="Primary navigation">
+          <Link to="/dashboard">Dashboard</Link>
+          <Link to="/clients">Clients</Link>
+        </nav>
+        <button
+          className="sign-out"
+          type="button"
+          onClick={() => void handleLogout()}
+          disabled={isLoggingOut}
+        >
+          {isLoggingOut ? 'Signing out…' : 'Sign out'}
+        </button>
+      </header>
       {logoutError && <p role="alert">{logoutError}</p>}
       <Outlet />
-    </>
+    </div>
   )
 }

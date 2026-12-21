@@ -12,7 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedApplicationRouteImport } from './routes/_authenticated/_application'
+import { Route as AuthenticatedApplicationClientsRouteImport } from './routes/_authenticated/_application/clients'
 import { Route as AuthenticatedApplicationDashboardRouteImport } from './routes/_authenticated/_application/dashboard'
+import { Route as AuthenticatedApplicationClientsIndexRouteImport } from './routes/_authenticated/_application/clients.index'
+import { Route as AuthenticatedApplicationClientsClientIdRouteImport } from './routes/_authenticated/_application/clients.$clientId'
+import { Route as AuthenticatedApplicationClientsNewRouteImport } from './routes/_authenticated/_application/clients.new'
+import { Route as AuthenticatedApplicationClientsClientIdEditRouteImport } from './routes/_authenticated/_application/clients.$clientId.edit'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -28,41 +33,105 @@ const AuthenticatedApplicationRoute =
     id: '/_application',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedApplicationClientsRoute =
+  AuthenticatedApplicationClientsRouteImport.update({
+    id: '/clients',
+    path: '/clients',
+    getParentRoute: () => AuthenticatedApplicationRoute,
+  } as any)
 const AuthenticatedApplicationDashboardRoute =
   AuthenticatedApplicationDashboardRouteImport.update({
     id: '/dashboard',
     path: '/dashboard',
     getParentRoute: () => AuthenticatedApplicationRoute,
   } as any)
+const AuthenticatedApplicationClientsIndexRoute =
+  AuthenticatedApplicationClientsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedApplicationClientsRoute,
+  } as any)
+const AuthenticatedApplicationClientsClientIdRoute =
+  AuthenticatedApplicationClientsClientIdRouteImport.update({
+    id: '/$clientId',
+    path: '/$clientId',
+    getParentRoute: () => AuthenticatedApplicationClientsRoute,
+  } as any)
+const AuthenticatedApplicationClientsNewRoute =
+  AuthenticatedApplicationClientsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedApplicationClientsRoute,
+  } as any)
+const AuthenticatedApplicationClientsClientIdEditRoute =
+  AuthenticatedApplicationClientsClientIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedApplicationClientsClientIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedApplicationRouteWithChildren
   '/login': typeof LoginRoute
+  '/clients': typeof AuthenticatedApplicationClientsRouteWithChildren
   '/dashboard': typeof AuthenticatedApplicationDashboardRoute
+  '/clients/$clientId': typeof AuthenticatedApplicationClientsClientIdRouteWithChildren
+  '/clients/new': typeof AuthenticatedApplicationClientsNewRoute
+  '/clients/': typeof AuthenticatedApplicationClientsIndexRoute
+  '/clients/$clientId/edit': typeof AuthenticatedApplicationClientsClientIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedApplicationRouteWithChildren
   '/login': typeof LoginRoute
   '/dashboard': typeof AuthenticatedApplicationDashboardRoute
+  '/clients/$clientId': typeof AuthenticatedApplicationClientsClientIdRouteWithChildren
+  '/clients/new': typeof AuthenticatedApplicationClientsNewRoute
+  '/clients': typeof AuthenticatedApplicationClientsIndexRoute
+  '/clients/$clientId/edit': typeof AuthenticatedApplicationClientsClientIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
   '/_authenticated/_application': typeof AuthenticatedApplicationRouteWithChildren
+  '/_authenticated/_application/clients': typeof AuthenticatedApplicationClientsRouteWithChildren
   '/_authenticated/_application/dashboard': typeof AuthenticatedApplicationDashboardRoute
+  '/_authenticated/_application/clients/$clientId': typeof AuthenticatedApplicationClientsClientIdRouteWithChildren
+  '/_authenticated/_application/clients/new': typeof AuthenticatedApplicationClientsNewRoute
+  '/_authenticated/_application/clients/': typeof AuthenticatedApplicationClientsIndexRoute
+  '/_authenticated/_application/clients/$clientId/edit': typeof AuthenticatedApplicationClientsClientIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/dashboard'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/clients'
+    | '/dashboard'
+    | '/clients/$clientId'
+    | '/clients/new'
+    | '/clients/'
+    | '/clients/$clientId/edit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/dashboard'
+  to:
+    | '/'
+    | '/login'
+    | '/dashboard'
+    | '/clients/$clientId'
+    | '/clients/new'
+    | '/clients'
+    | '/clients/$clientId/edit'
   id:
     | '__root__'
     | '/_authenticated'
     | '/login'
     | '/_authenticated/_application'
+    | '/_authenticated/_application/clients'
     | '/_authenticated/_application/dashboard'
+    | '/_authenticated/_application/clients/$clientId'
+    | '/_authenticated/_application/clients/new'
+    | '/_authenticated/_application/clients/'
+    | '/_authenticated/_application/clients/$clientId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -93,6 +162,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedApplicationRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/_application/clients': {
+      id: '/_authenticated/_application/clients'
+      path: '/clients'
+      fullPath: '/clients'
+      preLoaderRoute: typeof AuthenticatedApplicationClientsRouteImport
+      parentRoute: typeof AuthenticatedApplicationRoute
+    }
     '/_authenticated/_application/dashboard': {
       id: '/_authenticated/_application/dashboard'
       path: '/dashboard'
@@ -100,15 +176,82 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedApplicationDashboardRouteImport
       parentRoute: typeof AuthenticatedApplicationRoute
     }
+    '/_authenticated/_application/clients/': {
+      id: '/_authenticated/_application/clients/'
+      path: '/'
+      fullPath: '/clients/'
+      preLoaderRoute: typeof AuthenticatedApplicationClientsIndexRouteImport
+      parentRoute: typeof AuthenticatedApplicationClientsRoute
+    }
+    '/_authenticated/_application/clients/$clientId': {
+      id: '/_authenticated/_application/clients/$clientId'
+      path: '/$clientId'
+      fullPath: '/clients/$clientId'
+      preLoaderRoute: typeof AuthenticatedApplicationClientsClientIdRouteImport
+      parentRoute: typeof AuthenticatedApplicationClientsRoute
+    }
+    '/_authenticated/_application/clients/new': {
+      id: '/_authenticated/_application/clients/new'
+      path: '/new'
+      fullPath: '/clients/new'
+      preLoaderRoute: typeof AuthenticatedApplicationClientsNewRouteImport
+      parentRoute: typeof AuthenticatedApplicationClientsRoute
+    }
+    '/_authenticated/_application/clients/$clientId/edit': {
+      id: '/_authenticated/_application/clients/$clientId/edit'
+      path: '/edit'
+      fullPath: '/clients/$clientId/edit'
+      preLoaderRoute: typeof AuthenticatedApplicationClientsClientIdEditRouteImport
+      parentRoute: typeof AuthenticatedApplicationClientsClientIdRoute
+    }
   }
 }
 
+interface AuthenticatedApplicationClientsClientIdRouteChildren {
+  AuthenticatedApplicationClientsClientIdEditRoute: typeof AuthenticatedApplicationClientsClientIdEditRoute
+}
+
+const AuthenticatedApplicationClientsClientIdRouteChildren: AuthenticatedApplicationClientsClientIdRouteChildren =
+  {
+    AuthenticatedApplicationClientsClientIdEditRoute:
+      AuthenticatedApplicationClientsClientIdEditRoute,
+  }
+
+const AuthenticatedApplicationClientsClientIdRouteWithChildren =
+  AuthenticatedApplicationClientsClientIdRoute._addFileChildren(
+    AuthenticatedApplicationClientsClientIdRouteChildren,
+  )
+
+interface AuthenticatedApplicationClientsRouteChildren {
+  AuthenticatedApplicationClientsClientIdRoute: typeof AuthenticatedApplicationClientsClientIdRouteWithChildren
+  AuthenticatedApplicationClientsNewRoute: typeof AuthenticatedApplicationClientsNewRoute
+  AuthenticatedApplicationClientsIndexRoute: typeof AuthenticatedApplicationClientsIndexRoute
+}
+
+const AuthenticatedApplicationClientsRouteChildren: AuthenticatedApplicationClientsRouteChildren =
+  {
+    AuthenticatedApplicationClientsClientIdRoute:
+      AuthenticatedApplicationClientsClientIdRouteWithChildren,
+    AuthenticatedApplicationClientsNewRoute:
+      AuthenticatedApplicationClientsNewRoute,
+    AuthenticatedApplicationClientsIndexRoute:
+      AuthenticatedApplicationClientsIndexRoute,
+  }
+
+const AuthenticatedApplicationClientsRouteWithChildren =
+  AuthenticatedApplicationClientsRoute._addFileChildren(
+    AuthenticatedApplicationClientsRouteChildren,
+  )
+
 interface AuthenticatedApplicationRouteChildren {
+  AuthenticatedApplicationClientsRoute: typeof AuthenticatedApplicationClientsRouteWithChildren
   AuthenticatedApplicationDashboardRoute: typeof AuthenticatedApplicationDashboardRoute
 }
 
 const AuthenticatedApplicationRouteChildren: AuthenticatedApplicationRouteChildren =
   {
+    AuthenticatedApplicationClientsRoute:
+      AuthenticatedApplicationClientsRouteWithChildren,
     AuthenticatedApplicationDashboardRoute:
       AuthenticatedApplicationDashboardRoute,
   }
