@@ -128,6 +128,7 @@ function draftIfOpen(job: Job): void {
 }
 
 function reconcile(job: Job, allowClosed = false): Job {
+  if (job.stage === "completed") return job;
   const issue = readIssue(job.issue);
   requireCondition(issue.state === "OPEN" || allowClosed, "Issue is closed. Inspect its status before continuing.");
   if (job.revision && specificationRevision(issue) !== job.revision) {
