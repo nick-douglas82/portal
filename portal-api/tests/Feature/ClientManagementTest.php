@@ -122,4 +122,58 @@ class ClientManagementTest extends TestCase
         $this->getJson('/api/clients/'.$foreign->id)->assertNotFound();
         $this->deleteJson('/api/clients/'.$foreign->id)->assertNotFound();
     }
+
+    public function test_client_and_contact_validation_and_duplicate_updates_are_rejected(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/clients', [])->assertUnprocessable()
+            ->assertJsonValidationErrors(['type', 'name']);
+
+        $client = Client::factory()->for($user)->create(['name' => 'Acme', 'name_key' => 'acme']);
+        $otherClient = Client::factory()->for($user)->create(['name' => 'Beta', 'name_key' => 'beta']);
+
+        $this->patchJson('/api/clients/'.$otherClient->id, ['name' => ' ACME '])
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->postJson('/api/clients/'.$client->id.'/contacts', [])->assertUnprocessable()
+            ->assertJsonValidationErrors('name');
+    }
+
+    public function test_contact_access_and_invalid_list_parameters_are_scoped(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $client = Client::factory()->for($owner)->create();
+        $contact = $client->contacts()->create(['name' => 'Jane Doe', 'email' => 'jane@example.test']);
+        Sanctum::actingAs($owner);
+
+        $this->getJson('/api/clients/'.$client->id.'/contacts/'.$contact->id)
+            ->assertOk()->assertJsonPath('data.name', 'Jane Doe');
+        $this->getJson('/api/clients?per_page=101')->assertUnprocessable();
+        $this->getJson('/api/clients?page=0')->assertUnprocessable();
+
+        $foreign = Client::factory()->for($otherUser)->create();
+        $foreignContact = $foreign->contacts()->create(['name' => 'Foreign Contact']);
+        $this->getJson('/api/clients/'.$foreign->id.'/contacts/'.$foreignContact->id)->assertNotFound();
+
+        $client->delete();
+        $this->patchJson('/api/clients/'.$client->id.'/contacts/'.$contact->id, ['name' => 'Updated'])
+            ->assertNotFound();
+        $this->deleteJson('/api/clients/'.$client->id.'/contacts/'.$contact->id)->assertNotFound();
+    }
+
+    public function test_contact_search_and_second_page_are_supported(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $first = Client::factory()->for($user)->create(['name' => 'Alpha', 'name_key' => 'alpha']);
+        $first->contacts()->create(['name' => 'Searchable Contact']);
+        Client::factory()->for($user)->create(['name' => 'Beta', 'name_key' => 'beta']);
+
+        $this->getJson('/api/clients?search=searchable')
+            ->assertOk()->assertJsonPath('data.0.name', 'Alpha');
+        $this->getJson('/api/clients?per_page=1&page=2')
+            ->assertOk()->assertJsonPath('data.0.name', 'Beta');
+    }
 }

@@ -337,7 +337,7 @@ export type ClientsShowResponses = {
 
 export type ClientsShowResponse = ClientsShowResponses[keyof ClientsShowResponses];
 
-export type ClientsUpdateData = {
+export type ClientUpdateData = {
   body?: UpdateClientRequest;
   path: {
     /**
@@ -349,7 +349,7 @@ export type ClientsUpdateData = {
   url: '/clients/{client}';
 };
 
-export type ClientsUpdateErrors = {
+export type ClientUpdateErrors = {
   /**
    * Unauthenticated
    */
@@ -394,9 +394,9 @@ export type ClientsUpdateErrors = {
   };
 };
 
-export type ClientsUpdateError = ClientsUpdateErrors[keyof ClientsUpdateErrors];
+export type ClientUpdateError = ClientUpdateErrors[keyof ClientUpdateErrors];
 
-export type ClientsUpdateResponses = {
+export type ClientUpdateResponses = {
   /**
    * `ClientResource`
    */
@@ -407,7 +407,7 @@ export type ClientsUpdateResponses = {
   };
 };
 
-export type ClientsUpdateResponse = ClientsUpdateResponses[keyof ClientsUpdateResponses];
+export type ClientUpdateResponse = ClientUpdateResponses[keyof ClientUpdateResponses];
 
 export type ClientRestoreData = {
   body?: never;
@@ -706,7 +706,7 @@ export type ClientsContactsShowResponses = {
 
 export type ClientsContactsShowResponse = ClientsContactsShowResponses[keyof ClientsContactsShowResponses];
 
-export type ClientsContactsUpdateData = {
+export type ClientContactUpdateData = {
   body?: UpdateClientContactRequest;
   path: {
     /**
@@ -722,7 +722,7 @@ export type ClientsContactsUpdateData = {
   url: '/clients/{client}/contacts/{contact}';
 };
 
-export type ClientsContactsUpdateErrors = {
+export type ClientContactUpdateErrors = {
   /**
    * Unauthenticated
    */
@@ -767,9 +767,9 @@ export type ClientsContactsUpdateErrors = {
   };
 };
 
-export type ClientsContactsUpdateError = ClientsContactsUpdateErrors[keyof ClientsContactsUpdateErrors];
+export type ClientContactUpdateError = ClientContactUpdateErrors[keyof ClientContactUpdateErrors];
 
-export type ClientsContactsUpdateResponses = {
+export type ClientContactUpdateResponses = {
   /**
    * `ClientContactResource`
    */
@@ -778,7 +778,7 @@ export type ClientsContactsUpdateResponses = {
   };
 };
 
-export type ClientsContactsUpdateResponse = ClientsContactsUpdateResponses[keyof ClientsContactsUpdateResponses];
+export type ClientContactUpdateResponse = ClientContactUpdateResponses[keyof ClientContactUpdateResponses];
 
 export type UserCurrentData = {
   body?: never;

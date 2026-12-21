@@ -114,3 +114,83 @@ test('archived clients do not expose contact mutations', async ({ page }) => {
   await expect(page.getByText('Restore it to manage contacts.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add contact' })).toHaveCount(0)
 })
+
+test('creating a client sends the typed payload', async ({ page }) => {
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({
+      json: { data: { id: 1, name: 'Taylor', email: 'taylor@example.com' } },
+    }),
+  )
+  let requestBody: Record<string, unknown> | undefined
+  await page.route('**/api/clients', async (route) => {
+    if (route.request().method() === 'POST') {
+      requestBody = route.request().postDataJSON() as Record<string, unknown>
+      return route.fulfill({
+        status: 201,
+        json: {
+          data: {
+            id: 2,
+            type: 'individual',
+            name: 'Taylor Client',
+            email: 'client@example.com',
+            phone: null,
+            website: null,
+            notes: null,
+            archived_at: null,
+            created_at: null,
+            updated_at: null,
+          },
+        },
+      })
+    }
+    return route.fulfill({ json: { data: [], meta: {}, links: {} } })
+  })
+  await page.goto('/clients/new')
+  await page.getByLabel('Client type').selectOption('individual')
+  await page.getByLabel('Name').fill('Taylor Client')
+  await page.getByLabel('Email').fill('client@example.com')
+  await page.getByRole('button', { name: 'Create client' }).click()
+  await expect(page).toHaveURL(/\/clients$/)
+  expect(requestBody).toMatchObject({
+    type: 'individual',
+    name: 'Taylor Client',
+    email: 'client@example.com',
+  })
+})
+
+test('archive failures are visible and actionable', async ({ page }) => {
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({
+      json: { data: { id: 1, name: 'Taylor', email: 'taylor@example.com' } },
+    }),
+  )
+  await page.route('**/api/clients**', async (route) => {
+    if (route.request().method() === 'DELETE')
+      return route.fulfill({ status: 500, json: { message: 'Server error' } })
+    return route.fulfill({
+      json: {
+        data: [
+          {
+            id: 1,
+            type: 'company',
+            name: 'Acme',
+            email: null,
+            phone: null,
+            website: null,
+            notes: null,
+            archived_at: null,
+            created_at: null,
+            updated_at: null,
+          },
+        ],
+        meta: { current_page: 1, last_page: 1, total: 1 },
+        links: {},
+      },
+    })
+  })
+  await page.goto('/clients')
+  await page.getByRole('button', { name: 'Archive' }).click()
+  await expect(
+    page.getByText('Unable to archive this client. Please try again.'),
+  ).toBeVisible()
+})
