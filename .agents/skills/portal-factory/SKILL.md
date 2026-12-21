@@ -7,6 +7,14 @@ description: Orchestrate Portal features, bugs and refactors through GitHub Issu
 
 You are the orchestrator. Run factory commands from the primary Portal checkout. Read factory/README.md and use the native Codex subagent roles under .codex/agents. Follow the nearest AGENTS.md and applicable skills for each task. Never modify the primary checkout for issue implementation.
 
+## GitHub access and sandbox recovery
+
+- Verify live access using `gh api --hostname github.com user --jq .login` and a read-only repository request such as `gh issue list --repo nick-douglas82/portal --limit 1`. The identity must be the Portal owner. A failing `gh auth status` in a restricted environment is not proof of invalid credentials.
+- If a GitHub or factory command fails because of DNS, network, restricted credential access or sandbox permissions, use the session's supported approval mechanism to retry the exact read-only probe with the required access. If that succeeds, use the same supported mechanism for subsequent GitHub operations requiring it, including factory commands that invoke GitHub. Do not repeatedly attempt commands in a context already known to block access. Do not ask Nick to sign in again merely because of a restricted-context failure.
+- Keep permissions narrowly scoped to the actual operation and respect any denied request. Do not disable sandboxing, grant blanket command prefixes, print tokens or run validation outside its intended execution restrictions just to obtain GitHub connectivity. If a combined factory/validation command cannot safely run with the required access, report that specific limitation rather than weakening isolation.
+- Before retrying a failed mutating command, inspect `status` and the relevant GitHub issue, comments, branch or PR to establish whether it already succeeded or partially succeeded. Reconcile and sync where appropriate; retry only missing work, preserving approvals and passing evidence. Never create duplicates or repeat validation solely because a GitHub sync failed.
+- Only stop for an actual blocker after approved access recovery is attempted or unavailable: report a confirmed account mismatch, authentication or scope error from the authorized API context, denied permission, or precise remaining connectivity failure. Do not conflate inability to reach GitHub with an invalid token.
+
 ## Agent lifecycle
 
 - Use native Codex delegation only. Before spawning, inspect the current session's agent threads and available capacity where exposed; do not assume a fixed limit. Recover outstanding results for the current job and close completed threads owned by this session once their results are captured. Close planning and developer agents as soon as their output has been reconciled.

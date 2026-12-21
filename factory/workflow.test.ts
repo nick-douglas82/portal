@@ -8,7 +8,7 @@ import {
   requirePassingEvidence, resetApproval, specify, type Evidence, type Job,
 } from "./workflow.ts";
 import { JobStore } from "./store.ts";
-import { approvalText, findApproval, owner, specificationRevision, verifyPullRequest, type IssueComment, type PullRequest } from "./github.ts";
+import { approvalText, findApproval, owner, specificationRevision, verifyGithubAccess, verifyPullRequest, type IssueComment, type PullRequest } from "./github.ts";
 
 const now = "2026-01-01T12:00:00.000Z";
 const revision = "a".repeat(64);
@@ -26,6 +26,36 @@ function reviewed(): Job {
   for (const role of requiredRoles(job.mode)) job = recordReview(job, role, passing);
   return job;
 }
+
+describe("GitHub access verification", () => {
+  test("uses the live API, not auth status, for owner identity", () => {
+    const calls: string[][] = [];
+    verifyGithubAccess(argumentsList => {
+      calls.push(argumentsList);
+      return owner + "\n";
+    });
+    expect(calls).toEqual([["api", "--hostname", "github.com", "user", "--jq", ".login"]]);
+  });
+
+  test("preserves DNS failure without declaring credentials invalid", () => {
+    expect(() => verifyGithubAccess(() => {
+      throw new Error("lookup api.github.com: no such host");
+    })).toThrow("GitHub API identity could not be verified in this execution context.");
+    expect(() => verifyGithubAccess(() => {
+      throw new Error("lookup api.github.com: no such host");
+    })).toThrow("lookup api.github.com: no such host");
+  });
+
+  test("preserves authentication API errors for diagnosis", () => {
+    expect(() => verifyGithubAccess(() => {
+      throw new Error("HTTP 401: Bad credentials");
+    })).toThrow("HTTP 401: Bad credentials");
+  });
+
+  test("rejects a confirmed wrong account", () => {
+    expect(() => verifyGithubAccess(() => "another-account")).toThrow("GitHub API identity does not match the Portal owner");
+  });
+});
 
 describe("workflow gates", () => {
   test("blocks worktree and validation before approval", () => {

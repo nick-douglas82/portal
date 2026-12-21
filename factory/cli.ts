@@ -13,7 +13,7 @@ import {
 } from "./workflow.ts";
 import {
   approvalText, baseBranch, findApproval, owner, repository,
-  specificationRevision, verifyPullRequest, type Issue, type IssueComment, type PullRequest,
+  specificationRevision, verifyGithubAccess, verifyPullRequest, type Issue, type IssueComment, type PullRequest,
 } from "./github.ts";
 
 const root = realpathSync(resolve(import.meta.dir, ".."));
@@ -43,11 +43,6 @@ function verifyOrigin(directory: string): void {
   const allowed = ["https://github.com/" + repository, "https://github.com/" + repository + ".git", "git@github.com:" + repository + ".git", "ssh://git@github.com/" + repository + ".git"];
   requireCondition(allowed.includes(git(["remote", "get-url", "origin"], directory))
     && allowed.includes(git(["remote", "get-url", "--push", "origin"], directory)), "Unexpected origin fetch or push URL.");
-}
-
-function verifyAuthentication(): void {
-  github(["auth", "status", "--hostname", "github.com"]);
-  requireCondition(github(["api", "--hostname", "github.com", "user", "--jq", ".login"]).trim() === owner, "Authenticate GitHub CLI as the Portal owner.");
 }
 
 function readIssue(number: number): Issue {
@@ -205,7 +200,7 @@ function execute(command: string, argumentsList: string[]): void {
     return;
   }
   if (command === "ponytail-path") { console.log(requirePonytail()); return; }
-  verifyAuthentication();
+  verifyGithubAccess(github);
   if (command === "project-init") {
     requireCondition(!current || current.stage === "completed", "Do not change Project configuration during an active job.");
     const project = initializeProject(githubJson, argumentsList[0] === undefined ? undefined : Number(argumentsList[0]));
