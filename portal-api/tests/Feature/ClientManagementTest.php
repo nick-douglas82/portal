@@ -35,7 +35,7 @@ class ClientManagementTest extends TestCase
         $client = Client::firstOrFail();
         $this->assertSame('acme inc', $client->name_key);
 
-        $this->patchJson('/api/clients/'.$client->id, [
+        $this->putJson('/api/clients/'.$client->id, [
             'name' => '  Acme Group  ',
             'notes' => 'Updated',
         ])->assertOk()->assertJsonPath('data.name', 'Acme Group');
@@ -94,10 +94,15 @@ class ClientManagementTest extends TestCase
             'name' => '  Jane Doe  ',
             'email' => 'jane@example.test',
         ])->assertCreated()->json('data');
+        $secondContact = $this->postJson('/api/clients/'.$client->id.'/contacts', [
+            'name' => 'John Smith',
+        ])->assertCreated()->json('data');
 
         $this->getJson('/api/clients/'.$client->id)
-            ->assertOk()->assertJsonPath('data.contacts.0.name', 'Jane Doe');
-        $this->patchJson('/api/clients/'.$client->id.'/contacts/'.$contact['id'], [
+            ->assertOk()->assertJsonCount(2, 'data.contacts')
+            ->assertJsonPath('data.contacts.0.name', 'Jane Doe')
+            ->assertJsonPath('data.contacts.1.id', $secondContact['id']);
+        $this->putJson('/api/clients/'.$client->id.'/contacts/'.$contact['id'], [
             'job_title' => 'Director',
         ])->assertOk()->assertJsonPath('data.job_title', 'Director');
         $this->putJson('/api/clients/'.$client->id.'/contacts/'.$contact['id'], [
@@ -108,7 +113,8 @@ class ClientManagementTest extends TestCase
         $this->postJson('/api/clients/'.$client->id.'/contacts', ['name' => 'John Doe'])->assertCreated();
         $client->delete();
         $this->getJson('/api/clients/'.$client->id.'/contacts')->assertNotFound();
-        $this->getJson('/api/clients/'.$client->id)->assertOk()->assertJsonCount(1, 'data.contacts');
+        $this->postJson('/api/clients/'.$client->id.'/contacts', ['name' => 'Archived Contact'])->assertNotFound();
+        $this->getJson('/api/clients/'.$client->id)->assertOk()->assertJsonCount(2, 'data.contacts');
     }
 
     public function test_restore_conflicts_are_validation_errors_and_cross_owner_records_are_not_found(): void
@@ -151,10 +157,10 @@ class ClientManagementTest extends TestCase
         $contact = $client->contacts()->create(['name' => 'Foreign Contact']);
         Sanctum::actingAs($owner);
 
-        $this->patchJson('/api/clients/'.$client->id, ['name' => 'Changed'])->assertNotFound();
+        $this->putJson('/api/clients/'.$client->id, ['name' => 'Changed'])->assertNotFound();
         $this->postJson('/api/clients/'.$client->id.'/restore')->assertNotFound();
         $this->postJson('/api/clients/'.$client->id.'/contacts', ['name' => 'New'])->assertNotFound();
-        $this->patchJson('/api/clients/'.$client->id.'/contacts/'.$contact->id, ['name' => 'Changed'])->assertNotFound();
+        $this->putJson('/api/clients/'.$client->id.'/contacts/'.$contact->id, ['name' => 'Changed'])->assertNotFound();
         $this->deleteJson('/api/clients/'.$client->id.'/contacts/'.$contact->id)->assertNotFound();
     }
 
@@ -169,7 +175,7 @@ class ClientManagementTest extends TestCase
         $client = Client::factory()->for($user)->create(['name' => 'Acme', 'name_key' => 'acme']);
         $otherClient = Client::factory()->for($user)->create(['name' => 'Beta', 'name_key' => 'beta']);
 
-        $this->patchJson('/api/clients/'.$otherClient->id, ['name' => ' ACME '])
+        $this->putJson('/api/clients/'.$otherClient->id, ['name' => ' ACME '])
             ->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->postJson('/api/clients/'.$client->id.'/contacts', [])->assertUnprocessable()
             ->assertJsonValidationErrors('name');
@@ -193,7 +199,7 @@ class ClientManagementTest extends TestCase
         $this->getJson('/api/clients/'.$foreign->id.'/contacts/'.$foreignContact->id)->assertNotFound();
 
         $client->delete();
-        $this->patchJson('/api/clients/'.$client->id.'/contacts/'.$contact->id, ['name' => 'Updated'])
+        $this->putJson('/api/clients/'.$client->id.'/contacts/'.$contact->id, ['name' => 'Updated'])
             ->assertNotFound();
         $this->deleteJson('/api/clients/'.$client->id.'/contacts/'.$contact->id)->assertNotFound();
     }

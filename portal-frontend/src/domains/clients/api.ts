@@ -51,7 +51,7 @@ export async function updateClient(
   clientId: number,
   input: UpdateClientRequest,
 ): Promise<ClientResource> {
-  const response = await api.patch<{ data: ClientResource }>(
+  const response = await api.put<{ data: ClientResource }>(
     `/api/clients/${clientId}`,
     input,
   )
@@ -92,7 +92,7 @@ export async function updateContact(
   contactId: number,
   input: UpdateClientContactRequest,
 ): Promise<ClientContactResource> {
-  const response = await api.patch<{ data: ClientContactResource }>(
+  const response = await api.put<{ data: ClientContactResource }>(
     `/api/clients/${clientId}/contacts/${contactId}`,
     input,
   )

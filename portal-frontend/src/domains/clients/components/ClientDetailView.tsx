@@ -18,7 +18,7 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
   const navigate = useNavigate()
   const client = useClientQuery(clientId)
   const archived = Boolean(client.data?.archived_at)
-  const contacts = useContactsQuery(clientId, !archived)
+  const contacts = useContactsQuery(clientId, client.isSuccess && !archived)
   const archive = useArchiveClientMutation(clientId)
   const restore = useRestoreClientMutation(clientId)
   const [editingContact, setEditingContact] = useState<number | 'new' | null>(
@@ -119,8 +119,12 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
             </div>
           </CardHeader>
           <CardContent>
-            {contacts.isLoading && <p className="state">Loading contacts…</p>}
-            {contacts.isError && <Alert>Unable to load contacts.</Alert>}
+            {!archived && contacts.isLoading && (
+              <p className="state">Loading contacts…</p>
+            )}
+            {!archived && contacts.isError && (
+              <Alert>Unable to load contacts.</Alert>
+            )}
             {!archived && editingContact === 'new' && (
               <ContactForm
                 onCancel={() => setEditingContact(null)}

@@ -35,7 +35,13 @@ export function useArchiveClientMutation(clientId: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => archiveClient(clientId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['clients'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['clients'] })
+      void queryClient.invalidateQueries({ queryKey: clientQueryKey(clientId) })
+      void queryClient.invalidateQueries({
+        queryKey: contactsQueryKey(clientId),
+      })
+    },
   })
 }
 
@@ -43,7 +49,13 @@ export function useRestoreClientMutation(clientId: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => restoreClient(clientId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['clients'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['clients'] })
+      void queryClient.invalidateQueries({ queryKey: clientQueryKey(clientId) })
+      void queryClient.invalidateQueries({
+        queryKey: contactsQueryKey(clientId),
+      })
+    },
   })
 }
 

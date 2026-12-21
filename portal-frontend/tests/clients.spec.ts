@@ -246,3 +246,50 @@ test('archive failures are visible and actionable', async ({ page }) => {
     page.getByText('Unable to archive this client. Please try again.'),
   ).toBeVisible()
 })
+
+test('archive and restore succeed from the client list', async ({ page }) => {
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({
+      json: { data: { id: 1, name: 'Taylor', email: 'taylor@example.com' } },
+    }),
+  )
+  let archived = false
+  await page.route('**/api/clients**', async (route) => {
+    if (route.request().method() === 'DELETE') {
+      archived = true
+      return route.fulfill({ status: 204 })
+    }
+    if (
+      route.request().method() === 'POST' &&
+      route.request().url().endsWith('/restore')
+    ) {
+      archived = false
+      return route.fulfill({
+        status: 200,
+        json: {
+          data: { id: 1, name: 'Acme', type: 'company', archived_at: null },
+        },
+      })
+    }
+    return route.fulfill({
+      json: {
+        data: [
+          {
+            id: 1,
+            type: 'company',
+            name: 'Acme',
+            email: null,
+            archived_at: archived ? '2026-01-01T00:00:00Z' : null,
+          },
+        ],
+        meta: { current_page: 1, last_page: 1, total: 1 },
+        links: {},
+      },
+    })
+  })
+  await page.goto('/clients')
+  await page.getByRole('button', { name: 'Archive' }).click()
+  await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible()
+  await page.getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByRole('button', { name: 'Archive' })).toBeVisible()
+})
