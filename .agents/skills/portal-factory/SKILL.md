@@ -10,7 +10,7 @@ You are the orchestrator. Run factory commands from the primary Portal checkout.
 ## Agent lifecycle
 
 - Use native Codex delegation only. Before spawning, inspect the current session's agent threads and available capacity where exposed; do not assume a fixed limit. Recover outstanding results for the current job and close completed threads owned by this session once their results are captured. Close planning and developer agents as soon as their output has been reconciled.
-- For independent reviews, default to sequential execution; parallelize only if sufficient capacity is known and it provides a meaningful benefit. Record each review verdict against the validated commit before closing its reviewer. If a review fails, preserve its finding and close or stop the remaining review threads before remediation.
+- Run independent reviews in parallel when sufficient capacity is known and that provides a meaningful benefit; otherwise run them sequentially. Record each review verdict against the validated commit before closing its reviewer. If a review fails, preserve its finding and close or stop the remaining review threads before remediation.
 - If spawning reports a thread limit, reclaim completed threads, wait for any relevant running agents to finish, and retry only the outstanding work sequentially. A scheduling failure is not a failed review or validation and must not consume a remediation attempt. Do not keep retrying when no slot can be freed.
 - If capacity still cannot be recovered, run `pause` and tell Nick to start a fresh Codex conversation from the primary Portal checkout with: "Use Portal Factory to resume the active issue from its persisted stage; do not repeat successful work." This is a last resort, not the default workflow.
 
