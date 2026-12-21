@@ -154,6 +154,20 @@ class ClientManagementTest extends TestCase
             ->assertOk()->assertJsonPath('data.0.id', $contact->id);
     }
 
+    public function test_archived_clients_cannot_be_updated_and_active_clients_cannot_be_restored(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->for($user)->create(['name' => 'Archived Co', 'notes' => 'Original']);
+        $client->delete();
+
+        $this->putJson('/api/clients/'.$client->id, ['notes' => 'Changed'])->assertNotFound();
+        $this->assertSame('Original', $client->fresh()->notes);
+
+        $active = Client::factory()->for($user)->create();
+        $this->postJson('/api/clients/'.$active->id.'/restore')->assertNotFound();
+    }
+
     public function test_cross_owner_client_and_contact_mutations_are_not_found(): void
     {
         $owner = User::factory()->create();

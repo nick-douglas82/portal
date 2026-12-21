@@ -11,7 +11,16 @@ class UpdateClientRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $client = $this->route('client');
+
+        return $this->user() !== null
+            && $client instanceof Client
+            && $client->user_id === $this->user()->id;
+    }
+
+    protected function failedAuthorization(): never
+    {
+        abort(404);
     }
 
     protected function prepareForValidation(): void
