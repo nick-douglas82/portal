@@ -1,4 +1,10 @@
-import { Select } from '../ui/Select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../ui/Select'
 
 export type DataTableFilterOption = { value: string; label: string }
 
@@ -18,16 +24,17 @@ export function DataTableFilter({
   return (
     <label className="grid gap-2 text-sm font-medium">
       {label}
-      <Select
-        aria-label={ariaLabel ?? label}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger aria-label={ariaLabel ?? label}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
       </Select>
     </label>
   )
