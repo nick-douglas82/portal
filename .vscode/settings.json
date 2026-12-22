@@ -6,12 +6,12 @@
         "source.fixAll.oxlint": "explicit"
     },
     "editor.insertSpaces": true,
-    "editor.tabSize": 2,
+    "editor.tabSize": 4,
     "[php]": {
         "editor.defaultFormatter": "DEVSENSE.phptools-vscode",
         "editor.formatOnSave": true,
         "editor.insertSpaces": true,
-        "editor.tabSize": 2
+        "editor.tabSize": 4
     },
     "[blade]": {
         "editor.insertSpaces": true,
