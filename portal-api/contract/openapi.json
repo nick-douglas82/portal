@@ -24,6 +24,73 @@
                                 "schema": {
                                     "type": "object",
                                     "properties": {
+                                        "search": {
+                                            "type": "object",
+                                            "properties": {
+                                                "parameter": {
+                                                    "type": "string",
+                                                    "const": "search"
+                                                },
+                                                "label": {
+                                                    "type": "string",
+                                                    "const": "Search clients"
+                                                },
+                                                "placeholder": {
+                                                    "type": "string",
+                                                    "const": "Name, email, or contact"
+                                                }
+                                            },
+                                            "required": [
+                                                "parameter",
+                                                "label",
+                                                "placeholder"
+                                            ]
+                                        },
+                                        "page_sizes": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "integer",
+                                                    "const": 10
+                                                },
+                                                {
+                                                    "type": "integer",
+                                                    "const": 25
+                                                },
+                                                {
+                                                    "type": "integer",
+                                                    "const": 50
+                                                },
+                                                {
+                                                    "type": "integer",
+                                                    "const": 100
+                                                }
+                                            ],
+                                            "minItems": 4,
+                                            "maxItems": 4
+                                        },
+                                        "page_size": {
+                                            "type": "object",
+                                            "properties": {
+                                                "default": {
+                                                    "type": "integer",
+                                                    "const": 10
+                                                },
+                                                "min": {
+                                                    "type": "integer",
+                                                    "const": 1
+                                                },
+                                                "max": {
+                                                    "type": "integer",
+                                                    "const": 100
+                                                }
+                                            },
+                                            "required": [
+                                                "default",
+                                                "min",
+                                                "max"
+                                            ]
+                                        },
                                         "columns": {
                                             "type": "array",
                                             "prefixItems": [
@@ -38,6 +105,10 @@
                                                             "type": "string",
                                                             "const": "Name"
                                                         },
+                                                        "order": {
+                                                            "type": "integer",
+                                                            "const": 1
+                                                        },
                                                         "format": {
                                                             "type": "string",
                                                             "const": "text"
@@ -45,7 +116,24 @@
                                                         "sortable": {
                                                             "type": "boolean"
                                                         },
-                                                        "visible": {
+                                                        "sort_labels": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "asc": {
+                                                                    "type": "string",
+                                                                    "const": "Name (A\u2013Z)"
+                                                                },
+                                                                "desc": {
+                                                                    "type": "string",
+                                                                    "const": "Name (Z\u2013A)"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "asc",
+                                                                "desc"
+                                                            ]
+                                                        },
+                                                        "default_visible": {
                                                             "type": "boolean"
                                                         },
                                                         "hideable": {
@@ -55,9 +143,11 @@
                                                     "required": [
                                                         "id",
                                                         "label",
+                                                        "order",
                                                         "format",
                                                         "sortable",
-                                                        "visible",
+                                                        "sort_labels",
+                                                        "default_visible",
                                                         "hideable"
                                                     ]
                                                 },
@@ -72,6 +162,10 @@
                                                             "type": "string",
                                                             "const": "Type"
                                                         },
+                                                        "order": {
+                                                            "type": "integer",
+                                                            "const": 2
+                                                        },
                                                         "format": {
                                                             "type": "string",
                                                             "const": "badge"
@@ -79,7 +173,24 @@
                                                         "sortable": {
                                                             "type": "boolean"
                                                         },
-                                                        "visible": {
+                                                        "sort_labels": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "asc": {
+                                                                    "type": "string",
+                                                                    "const": "Type (A\u2013Z)"
+                                                                },
+                                                                "desc": {
+                                                                    "type": "string",
+                                                                    "const": "Type (Z\u2013A)"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "asc",
+                                                                "desc"
+                                                            ]
+                                                        },
+                                                        "default_visible": {
                                                             "type": "boolean"
                                                         },
                                                         "hideable": {
@@ -89,9 +200,11 @@
                                                     "required": [
                                                         "id",
                                                         "label",
+                                                        "order",
                                                         "format",
                                                         "sortable",
-                                                        "visible",
+                                                        "sort_labels",
+                                                        "default_visible",
                                                         "hideable"
                                                     ]
                                                 },
@@ -106,14 +219,39 @@
                                                             "type": "string",
                                                             "const": "Email"
                                                         },
+                                                        "order": {
+                                                            "type": "integer",
+                                                            "const": 3
+                                                        },
                                                         "format": {
                                                             "type": "string",
                                                             "const": "link"
                                                         },
+                                                        "link_type": {
+                                                            "type": "string",
+                                                            "const": "email"
+                                                        },
                                                         "sortable": {
                                                             "type": "boolean"
                                                         },
-                                                        "visible": {
+                                                        "sort_labels": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "asc": {
+                                                                    "type": "string",
+                                                                    "const": "Email (A\u2013Z)"
+                                                                },
+                                                                "desc": {
+                                                                    "type": "string",
+                                                                    "const": "Email (Z\u2013A)"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "asc",
+                                                                "desc"
+                                                            ]
+                                                        },
+                                                        "default_visible": {
                                                             "type": "boolean"
                                                         },
                                                         "hideable": {
@@ -123,9 +261,12 @@
                                                     "required": [
                                                         "id",
                                                         "label",
+                                                        "order",
                                                         "format",
+                                                        "link_type",
                                                         "sortable",
-                                                        "visible",
+                                                        "sort_labels",
+                                                        "default_visible",
                                                         "hideable"
                                                     ]
                                                 },
@@ -140,6 +281,10 @@
                                                             "type": "string",
                                                             "const": "Phone"
                                                         },
+                                                        "order": {
+                                                            "type": "integer",
+                                                            "const": 4
+                                                        },
                                                         "format": {
                                                             "type": "string",
                                                             "const": "text"
@@ -147,7 +292,7 @@
                                                         "sortable": {
                                                             "type": "boolean"
                                                         },
-                                                        "visible": {
+                                                        "default_visible": {
                                                             "type": "boolean"
                                                         },
                                                         "hideable": {
@@ -157,9 +302,49 @@
                                                     "required": [
                                                         "id",
                                                         "label",
+                                                        "order",
                                                         "format",
                                                         "sortable",
-                                                        "visible",
+                                                        "default_visible",
+                                                        "hideable"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "status"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Status"
+                                                        },
+                                                        "order": {
+                                                            "type": "integer",
+                                                            "const": 5
+                                                        },
+                                                        "format": {
+                                                            "type": "string",
+                                                            "const": "badge"
+                                                        },
+                                                        "sortable": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "default_visible": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "hideable": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "order",
+                                                        "format",
+                                                        "sortable",
+                                                        "default_visible",
                                                         "hideable"
                                                     ]
                                                 },
@@ -174,6 +359,10 @@
                                                             "type": "string",
                                                             "const": "Created"
                                                         },
+                                                        "order": {
+                                                            "type": "integer",
+                                                            "const": 6
+                                                        },
                                                         "format": {
                                                             "type": "string",
                                                             "const": "date"
@@ -181,7 +370,24 @@
                                                         "sortable": {
                                                             "type": "boolean"
                                                         },
-                                                        "visible": {
+                                                        "sort_labels": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "asc": {
+                                                                    "type": "string",
+                                                                    "const": "Created (oldest)"
+                                                                },
+                                                                "desc": {
+                                                                    "type": "string",
+                                                                    "const": "Created (newest)"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "asc",
+                                                                "desc"
+                                                            ]
+                                                        },
+                                                        "default_visible": {
                                                             "type": "boolean"
                                                         },
                                                         "hideable": {
@@ -191,15 +397,17 @@
                                                     "required": [
                                                         "id",
                                                         "label",
+                                                        "order",
                                                         "format",
                                                         "sortable",
-                                                        "visible",
+                                                        "sort_labels",
+                                                        "default_visible",
                                                         "hideable"
                                                     ]
                                                 }
                                             ],
-                                            "minItems": 5,
-                                            "maxItems": 5
+                                            "minItems": 6,
+                                            "maxItems": 6
                                         },
                                         "filters": {
                                             "type": "array",
@@ -208,6 +416,10 @@
                                                     "type": "object",
                                                     "properties": {
                                                         "id": {
+                                                            "type": "string",
+                                                            "const": "status"
+                                                        },
+                                                        "parameter": {
                                                             "type": "string",
                                                             "const": "status"
                                                         },
@@ -280,6 +492,7 @@
                                                     },
                                                     "required": [
                                                         "id",
+                                                        "parameter",
                                                         "label",
                                                         "type",
                                                         "options"
@@ -291,6 +504,10 @@
                                                         "id": {
                                                             "type": "string",
                                                             "const": "type"
+                                                        },
+                                                        "parameter": {
+                                                            "type": "string",
+                                                            "const": "filter[type]"
                                                         },
                                                         "label": {
                                                             "type": "string",
@@ -344,6 +561,7 @@
                                                     },
                                                     "required": [
                                                         "id",
+                                                        "parameter",
                                                         "label",
                                                         "type",
                                                         "options"
@@ -470,6 +688,9 @@
                                         }
                                     },
                                     "required": [
+                                        "search",
+                                        "page_sizes",
+                                        "page_size",
                                         "columns",
                                         "filters",
                                         "actions"
@@ -1818,6 +2039,13 @@
                         ],
                         "format": "date-time"
                     },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "archived",
+                            "active"
+                        ]
+                    },
                     "created_at": {
                         "type": [
                             "string",
@@ -1886,6 +2114,7 @@
                     "website",
                     "notes",
                     "archived_at",
+                    "status",
                     "created_at",
                     "updated_at"
                 ],

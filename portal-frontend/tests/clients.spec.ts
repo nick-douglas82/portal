@@ -1,49 +1,97 @@
 import { expect, test } from '@playwright/test'
 
 const clientMetadata = {
+  search: {
+    parameter: 'search',
+    label: 'Search clients',
+    placeholder: 'Name, email, or contact',
+  },
+  page_sizes: [1, 10, 25],
+  page_size: { default: 10, min: 1, max: 100 },
   columns: [
     {
       id: 'name',
       label: 'Name',
       format: 'text',
+      order: 1,
       sortable: true,
-      visible: true,
+      sort_labels: { asc: 'Name (A–Z)', desc: 'Name (Z–A)' },
+      default_visible: true,
       hideable: false,
     },
     {
       id: 'type',
       label: 'Type',
       format: 'badge',
+      order: 2,
       sortable: true,
-      visible: true,
+      sort_labels: { asc: 'Type (A–Z)', desc: 'Type (Z–A)' },
+      default_visible: true,
       hideable: true,
     },
     {
       id: 'email',
       label: 'Email',
       format: 'link',
+      link_type: 'email',
+      order: 3,
       sortable: true,
-      visible: true,
+      sort_labels: { asc: 'Email (A–Z)', desc: 'Email (Z–A)' },
+      default_visible: true,
       hideable: true,
     },
     {
       id: 'phone',
       label: 'Phone',
       format: 'text',
+      order: 4,
       sortable: false,
-      visible: true,
+      default_visible: true,
       hideable: true,
     },
     {
       id: 'created_at',
       label: 'Created',
       format: 'date',
+      order: 6,
       sortable: true,
-      visible: false,
+      sort_labels: { asc: 'Created (oldest)', desc: 'Created (newest)' },
+      default_visible: false,
+      hideable: true,
+    },
+    {
+      id: 'status',
+      label: 'Status',
+      format: 'badge',
+      order: 5,
+      sortable: false,
+      default_visible: true,
       hideable: true,
     },
   ],
-  filters: [],
+  filters: [
+    {
+      id: 'status',
+      parameter: 'status',
+      label: 'Status',
+      type: 'select',
+      options: [
+        { value: 'active', label: 'Active' },
+        { value: 'archived', label: 'Archived' },
+        { value: 'all', label: 'All clients' },
+      ],
+    },
+    {
+      id: 'type',
+      parameter: 'filter[type]',
+      label: 'Type',
+      type: 'select',
+      options: [
+        { value: 'company', label: 'Company' },
+        { value: 'individual', label: 'Individual' },
+      ],
+    },
+  ],
   actions: [
     { id: 'view', label: 'View', icon: 'eye', variant: 'ghost' },
     { id: 'edit', label: 'Edit', icon: 'pencil', variant: 'ghost' },
@@ -146,6 +194,95 @@ test('authenticated client list supports search, status filtering and empty stat
   ).toBeVisible()
 })
 
+test('metadata failures have an explicit retry path', async ({ page }) => {
+  let metadataRequests = 0
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({ json: authenticatedUser }),
+  )
+  await page.route('**/api/clients/metadata', async (route) => {
+    metadataRequests += 1
+    if (metadataRequests === 1)
+      return route.fulfill({ status: 500, json: { message: 'Unavailable' } })
+    return route.fulfill({ json: clientMetadata })
+  })
+  await page.route('**/api/clients**', async (route) =>
+    route.request().url().endsWith('/metadata')
+      ? ++metadataRequests === 1
+        ? route.fulfill({ status: 500, json: { message: 'Unavailable' } })
+        : route.fulfill({ json: clientMetadata })
+      : route.fulfill({
+          json: {
+            data: [clientRecord()],
+            meta: { current_page: 1, last_page: 1, total: 1 },
+            links: {},
+          },
+        }),
+  )
+  await page.goto('/clients')
+  await expect(
+    page.getByText('Unable to load table configuration. Please try again.'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible()
+  expect(metadataRequests).toBe(2)
+})
+
+test('metadata controls standard renderers and rejects invalid web links', async ({
+  page,
+}) => {
+  const customMetadata = structuredClone(clientMetadata)
+  customMetadata.columns.push(
+    {
+      id: 'website',
+      label: 'Website',
+      format: 'link',
+      link_type: 'web',
+      order: 7,
+      sortable: false,
+      default_visible: true,
+      hideable: true,
+    },
+    {
+      id: 'balance',
+      label: 'Balance',
+      format: 'currency',
+      currency: 'EUR',
+      order: 8,
+      sortable: false,
+      default_visible: true,
+      hideable: true,
+    },
+  )
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({ json: authenticatedUser }),
+  )
+  await page.route('**/api/clients/metadata', async (route) =>
+    route.fulfill({ json: customMetadata }),
+  )
+  await page.route('**/api/clients**', async (route) =>
+    route.request().url().endsWith('/metadata')
+      ? route.fulfill({ json: customMetadata })
+      : route.fulfill({
+          json: {
+            data: [
+              clientRecord({ website: 'javascript:alert(1)' } as never),
+            ].map((record) => ({ ...record, balance: 1234.5 })),
+            meta: { current_page: 1, last_page: 1, total: 1 },
+            links: {},
+          },
+        }),
+  )
+  await page.goto('/clients')
+  await expect(
+    page.getByRole('columnheader', { name: 'Website' }),
+  ).toBeVisible()
+  await expect(page.getByText('javascript:alert(1)')).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'javascript:alert(1)' }),
+  ).toHaveCount(0)
+  await expect(page.getByText('€1,234.50')).toBeVisible()
+})
+
 test('client list uses metadata, server-side params, and restores URL state', async ({
   page,
 }) => {
@@ -214,7 +351,12 @@ test('client list uses metadata, server-side params, and restores URL state', as
   await expect(typeFilter).toHaveValue('individual')
   await expect(page.getByLabel('Sort by')).toHaveValue('-email')
   await expect(page.getByLabel('Search clients')).toHaveValue('updated')
-  await expect(page.getByLabel('Visible columns')).toHaveValue('name,email')
+  await expect(
+    page.getByRole('checkbox', { name: 'Column toggle 3' }),
+  ).toBeChecked()
+  await expect(
+    page.getByRole('checkbox', { name: 'Column toggle 2' }),
+  ).not.toBeChecked()
   await expect
     .poll(() => recordRequests.at(-1)?.searchParams.get('sort'))
     .toBe('-email')

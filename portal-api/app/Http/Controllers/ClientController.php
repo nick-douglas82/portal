@@ -18,20 +18,28 @@ class ClientController extends Controller
     public function metadata(): JsonResponse
     {
         return response()->json([
+            'search' => [
+                'parameter' => 'search',
+                'label' => 'Search clients',
+                'placeholder' => 'Name, email, or contact',
+            ],
+            'page_sizes' => [10, 25, 50, 100],
+            'page_size' => ['default' => 10, 'min' => 1, 'max' => 100],
             'columns' => [
-                ['id' => 'name', 'label' => 'Name', 'format' => 'text', 'sortable' => true, 'visible' => true, 'hideable' => false],
-                ['id' => 'type', 'label' => 'Type', 'format' => 'badge', 'sortable' => true, 'visible' => true, 'hideable' => true],
-                ['id' => 'email', 'label' => 'Email', 'format' => 'link', 'sortable' => true, 'visible' => true, 'hideable' => true],
-                ['id' => 'phone', 'label' => 'Phone', 'format' => 'text', 'sortable' => false, 'visible' => true, 'hideable' => true],
-                ['id' => 'created_at', 'label' => 'Created', 'format' => 'date', 'sortable' => true, 'visible' => false, 'hideable' => true],
+                ['id' => 'name', 'label' => 'Name', 'order' => 1, 'format' => 'text', 'sortable' => true, 'sort_labels' => ['asc' => 'Name (A–Z)', 'desc' => 'Name (Z–A)'], 'default_visible' => true, 'hideable' => false],
+                ['id' => 'type', 'label' => 'Type', 'order' => 2, 'format' => 'badge', 'sortable' => true, 'sort_labels' => ['asc' => 'Type (A–Z)', 'desc' => 'Type (Z–A)'], 'default_visible' => true, 'hideable' => true],
+                ['id' => 'email', 'label' => 'Email', 'order' => 3, 'format' => 'link', 'link_type' => 'email', 'sortable' => true, 'sort_labels' => ['asc' => 'Email (A–Z)', 'desc' => 'Email (Z–A)'], 'default_visible' => true, 'hideable' => true],
+                ['id' => 'phone', 'label' => 'Phone', 'order' => 4, 'format' => 'text', 'sortable' => false, 'default_visible' => true, 'hideable' => true],
+                ['id' => 'status', 'label' => 'Status', 'order' => 5, 'format' => 'badge', 'sortable' => false, 'default_visible' => true, 'hideable' => true],
+                ['id' => 'created_at', 'label' => 'Created', 'order' => 6, 'format' => 'date', 'sortable' => true, 'sort_labels' => ['asc' => 'Created (oldest)', 'desc' => 'Created (newest)'], 'default_visible' => false, 'hideable' => true],
             ],
             'filters' => [
-                ['id' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => [
+                ['id' => 'status', 'parameter' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => [
                     ['value' => 'active', 'label' => 'Active'],
                     ['value' => 'archived', 'label' => 'Archived'],
                     ['value' => 'all', 'label' => 'All clients'],
                 ]],
-                ['id' => 'type', 'label' => 'Type', 'type' => 'select', 'options' => [
+                ['id' => 'type', 'parameter' => 'filter[type]', 'label' => 'Type', 'type' => 'select', 'options' => [
                     ['value' => 'company', 'label' => 'Company'],
                     ['value' => 'individual', 'label' => 'Individual'],
                 ]],

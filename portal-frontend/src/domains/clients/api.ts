@@ -2,7 +2,6 @@ import type {
   ClientContactResource,
   ClientResource,
   ClientsContactsIndexResponses,
-  ClientsIndexData,
   ClientsIndexResponses,
   ClientsMetadataResponse,
   StoreClientContactRequest,
@@ -13,8 +12,7 @@ import type {
 import { api } from '../../api/http'
 
 export type ClientStatus = 'active' | 'archived' | 'all'
-type ClientListQuery = NonNullable<ClientsIndexData['query']>
-export type ClientSort = NonNullable<ClientListQuery['sort']>
+export type ClientSort = string
 export type ClientPage = ClientsIndexResponses[200]
 export type ContactPage = ClientsContactsIndexResponses[200]
 export type ClientMetadata = ClientsMetadataResponse
@@ -24,7 +22,7 @@ export async function listClients(params: {
   search: string
   page: number
   pageSize: number
-  type: string
+  filters: Record<string, string>
   sort: ClientSort
 }): Promise<ClientPage> {
   const response = await api.get<ClientPage>('/api/clients', {
@@ -34,7 +32,12 @@ export async function listClients(params: {
       page: params.page,
       per_page: params.pageSize,
       sort: params.sort,
-      'filter[type]': params.type || undefined,
+      ...Object.fromEntries(
+        Object.entries(params.filters).map(([key, value]) => [
+          key,
+          value || undefined,
+        ]),
+      ),
     },
   })
   return response.data

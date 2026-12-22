@@ -34,7 +34,7 @@ class ListClientRequest extends FormRequest
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
             'sort' => ['nullable', 'string', 'in:name,-name,type,-type,email,-email,created_at,-created_at'],
-            'filter' => ['nullable', 'array'],
+            'filter' => ['nullable', 'array:type'],
             'filter.type' => ['nullable', 'in:company,individual'],
         ];
     }

@@ -34,5 +34,5 @@ export type DataTableActionRegistry<TData extends RowData> = Record<
 export type DataTableProps<TData extends RowData> = {
   table: Table<TData>
   columns?: ColumnDef<TData>[]
-  emptyMessage?: ReactNode
+  emptyMessage: ReactNode
 }

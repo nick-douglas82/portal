@@ -96,7 +96,10 @@ class ClientManagementTest extends TestCase
 
         $this->getJson('/api/clients/metadata')
             ->assertOk()
+            ->assertJsonPath('search.parameter', 'search')
+            ->assertJsonPath('page_size.default', 10)
             ->assertJsonPath('columns.0.id', 'name')
+            ->assertJsonPath('columns.0.default_visible', true)
             ->assertJsonPath('filters.1.options.0.value', 'company');
     }
 
@@ -112,6 +115,7 @@ class ClientManagementTest extends TestCase
             ->assertJsonPath('data.0.name', 'Zulu')
             ->assertJsonPath('data.0.permitted_actions.0', 'view');
         $this->getJson('/api/clients?filter[type]=unknown')->assertUnprocessable();
+        $this->getJson('/api/clients?filter[unknown]=value')->assertUnprocessable();
         $this->getJson('/api/clients?sort=notes')->assertUnprocessable();
     }
 

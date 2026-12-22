@@ -1,16 +1,18 @@
 import { Button } from '../ui/Button'
 
 export function DataTablePagination({
+  ariaLabel,
   page,
   pageCount,
   onPageChange,
 }: {
+  ariaLabel?: string
   page: number
   pageCount: number
   onPageChange: (page: number) => void
 }) {
   return (
-    <nav className="pagination" aria-label="Client pages">
+    <nav className="pagination" aria-label={ariaLabel ?? 'Pages'}>
       <Button
         variant="secondary"
         disabled={page <= 1}

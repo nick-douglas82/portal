@@ -1,52 +1,98 @@
 import type { ReactNode } from 'react'
 
 export type StandardCellValue = string | number | boolean | null | undefined
+export type LinkType = 'email' | 'web'
+export type RendererOptions = {
+  locale?: string
+  currency?: string
+  linkType?: LinkType
+}
+
+const defaultLocale = 'en-GB'
 
 export function renderText(value: StandardCellValue): ReactNode {
   return value == null || value === '' ? '—' : String(value)
 }
 
-export function renderNumber(value: StandardCellValue): ReactNode {
-  return typeof value === 'number' ? value.toLocaleString() : renderText(value)
+export function renderNumber(
+  value: StandardCellValue,
+  options: RendererOptions = {},
+): ReactNode {
+  return typeof value === 'number'
+    ? new Intl.NumberFormat(options.locale ?? defaultLocale).format(value)
+    : renderText(value)
 }
 
-export function renderDate(value: StandardCellValue): ReactNode {
-  if (!value) return '—'
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
-    new Date(String(value)),
-  )
+function parseDate(value: StandardCellValue): Date | null {
+  if (!value) return null
+  const date = new Date(String(value))
+  return Number.isNaN(date.getTime()) ? null : date
 }
 
-export function renderDatetime(value: StandardCellValue): ReactNode {
-  if (!value) return '—'
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(String(value)))
+export function renderDate(
+  value: StandardCellValue,
+  options: RendererOptions = {},
+): ReactNode {
+  const date = parseDate(value)
+  return date
+    ? new Intl.DateTimeFormat(options.locale ?? defaultLocale, {
+        dateStyle: 'medium',
+      }).format(date)
+    : renderText(value)
 }
 
-export function renderCurrency(value: StandardCellValue): ReactNode {
-  if (typeof value !== 'number') return renderText(value)
-  return new Intl.NumberFormat(undefined, {
+export function renderDatetime(
+  value: StandardCellValue,
+  options: RendererOptions = {},
+): ReactNode {
+  const date = parseDate(value)
+  return date
+    ? new Intl.DateTimeFormat(options.locale ?? defaultLocale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(date)
+    : renderText(value)
+}
+
+export function renderCurrency(
+  value: StandardCellValue,
+  options: RendererOptions,
+): ReactNode {
+  if (typeof value !== 'number' || !options.currency) return renderText(value)
+  return new Intl.NumberFormat(options.locale ?? defaultLocale, {
     style: 'currency',
-    currency: 'USD',
+    currency: options.currency,
   }).format(value)
 }
 
 export function renderBoolean(value: StandardCellValue): ReactNode {
-  return value ? 'Yes' : 'No'
+  return value === true ? 'Yes' : value === false ? 'No' : '—'
 }
 
 export function renderBadge(value: StandardCellValue): ReactNode {
   return <span className="badge">{renderText(value)}</span>
 }
 
-export function renderLink(value: StandardCellValue): ReactNode {
-  if (!value) return '—'
-  return (
-    <a href={`mailto:${String(value)}`} className="table-link">
-      {String(value)}
+export function renderLink(
+  value: StandardCellValue,
+  options: RendererOptions = {},
+): ReactNode {
+  if (typeof value !== 'string' || value.trim() === '') return '—'
+  const trimmedValue = value.trim()
+  const href =
+    options.linkType === 'email'
+      ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedValue)
+        ? `mailto:${trimmedValue}`
+        : null
+      : options.linkType === 'web' && /^https?:\/\//i.test(trimmedValue)
+        ? trimmedValue
+        : null
+  return href ? (
+    <a href={href} className="table-link">
+      {trimmedValue}
     </a>
+  ) : (
+    trimmedValue
   )
 }
 

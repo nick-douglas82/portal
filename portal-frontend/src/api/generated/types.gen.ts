@@ -30,6 +30,7 @@ export type ClientResource = {
   website: string | null;
   notes: string | null;
   archived_at: string | null;
+  status: 'archived' | 'active';
   created_at: string | null;
   updated_at: string | null;
   contacts?: Array<ClientContactResource>;
@@ -120,51 +121,99 @@ export type ClientsMetadataError = ClientsMetadataErrors[keyof ClientsMetadataEr
 
 export type ClientsMetadataResponses = {
   200: {
+    search: {
+      parameter: 'search';
+      label: 'Search clients';
+      placeholder: 'Name, email, or contact';
+    };
+    page_sizes: [
+      10,
+      25,
+      50,
+      100
+    ];
+    page_size: {
+      default: 10;
+      min: 1;
+      max: 100;
+    };
     columns: [
       {
         id: 'name';
         label: 'Name';
+        order: 1;
         format: 'text';
         sortable: boolean;
-        visible: boolean;
+        sort_labels: {
+          asc: 'Name (A–Z)';
+          desc: 'Name (Z–A)';
+        };
+        default_visible: boolean;
         hideable: boolean;
       },
       {
         id: 'type';
         label: 'Type';
+        order: 2;
         format: 'badge';
         sortable: boolean;
-        visible: boolean;
+        sort_labels: {
+          asc: 'Type (A–Z)';
+          desc: 'Type (Z–A)';
+        };
+        default_visible: boolean;
         hideable: boolean;
       },
       {
         id: 'email';
         label: 'Email';
+        order: 3;
         format: 'link';
+        link_type: 'email';
         sortable: boolean;
-        visible: boolean;
+        sort_labels: {
+          asc: 'Email (A–Z)';
+          desc: 'Email (Z–A)';
+        };
+        default_visible: boolean;
         hideable: boolean;
       },
       {
         id: 'phone';
         label: 'Phone';
+        order: 4;
         format: 'text';
         sortable: boolean;
-        visible: boolean;
+        default_visible: boolean;
+        hideable: boolean;
+      },
+      {
+        id: 'status';
+        label: 'Status';
+        order: 5;
+        format: 'badge';
+        sortable: boolean;
+        default_visible: boolean;
         hideable: boolean;
       },
       {
         id: 'created_at';
         label: 'Created';
+        order: 6;
         format: 'date';
         sortable: boolean;
-        visible: boolean;
+        sort_labels: {
+          asc: 'Created (oldest)';
+          desc: 'Created (newest)';
+        };
+        default_visible: boolean;
         hideable: boolean;
       }
     ];
     filters: [
       {
         id: 'status';
+        parameter: 'status';
         label: 'Status';
         type: 'select';
         options: [
@@ -184,6 +233,7 @@ export type ClientsMetadataResponses = {
       },
       {
         id: 'type';
+        parameter: 'filter[type]';
         label: 'Type';
         type: 'select';
         options: [

@@ -14,9 +14,9 @@ export const clientsQueryKey = (
   search: string,
   page: number,
   pageSize: number,
-  type: string,
+  filters: Record<string, string>,
   sort: ClientSort,
-) => ['clients', status, search, page, pageSize, type, sort] as const
+) => ['clients', status, search, page, pageSize, filters, sort] as const
 export const clientMetadataQueryKey = ['client-metadata'] as const
 export const clientQueryKey = (clientId: number) =>
   ['client', clientId] as const
@@ -28,12 +28,13 @@ export function useClientsQuery(
   search: string,
   page: number,
   pageSize: number,
-  type: string,
+  filters: Record<string, string>,
   sort: ClientSort,
 ) {
   return useQuery({
-    queryKey: clientsQueryKey(status, search, page, pageSize, type, sort),
-    queryFn: () => listClients({ status, search, page, pageSize, type, sort }),
+    queryKey: clientsQueryKey(status, search, page, pageSize, filters, sort),
+    queryFn: () =>
+      listClients({ status, search, page, pageSize, filters, sort }),
   })
 }
 
@@ -41,6 +42,7 @@ export function useClientMetadataQuery() {
   return useQuery({
     queryKey: clientMetadataQueryKey,
     queryFn: getClientMetadata,
+    retry: false,
   })
 }
 

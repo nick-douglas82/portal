@@ -1,0 +1,465 @@
+import { useEffect, useMemo } from 'react'
+import { Archive, ArchiveRestore, Eye, Pencil } from 'lucide-react'
+import {
+  getCoreRowModel,
+  useReactTable,
+  type ColumnDef,
+  type VisibilityState,
+} from '@tanstack/react-table'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+
+import type { ClientResource } from '../../../api/generated'
+import { DataTable } from '../../../components/data-table/DataTable'
+import { DataTableActions } from '../../../components/data-table/DataTableActions'
+import { DataTableColumnVisibility } from '../../../components/data-table/DataTableColumnVisibility'
+import { DataTableFilter } from '../../../components/data-table/DataTableFilter'
+import { DataTablePagination } from '../../../components/data-table/DataTablePagination'
+import { DataTableSearch } from '../../../components/data-table/DataTableSearch'
+import { type IconRegistry } from '../../../components/data-table/iconRegistry'
+import {
+  standardCellRenderers,
+  type StandardCellValue,
+} from '../../../components/data-table/renderers'
+import type { DataTableActionDefinition } from '../../../components/data-table/types'
+import type { CellFormat } from '../../../components/data-table/types'
+import { Alert } from '../../../components/ui/Alert'
+import { Button } from '../../../components/ui/Button'
+import { Card, CardContent } from '../../../components/ui/Card'
+import type { ClientSort, ClientStatus } from '../api'
+import {
+  useArchiveClientMutation,
+  useRestoreClientMutation,
+} from '../mutations'
+import { useClientMetadataQuery, useClientsQuery } from '../queries'
+
+type ClientRow = ClientResource
+type MetadataColumn = {
+  id: string
+  label: string
+  order: number
+  format: CellFormat
+  sortable: boolean
+  sort_labels?: { asc: string; desc: string }
+  default_visible: boolean
+  hideable: boolean
+  link_type?: 'email' | 'web'
+  currency?: string
+}
+type MetadataFilter = {
+  id: string
+  parameter: string
+  label: string
+  type: string
+  options: { value: string; label: string }[]
+}
+type Metadata = {
+  search: { parameter: string; label: string; placeholder: string }
+  page_sizes: number[]
+  page_size: { default: number; min: number; max: number }
+  columns: MetadataColumn[]
+  filters: MetadataFilter[]
+  actions: DataTableActionDefinition[]
+}
+
+const clientIconRegistry: IconRegistry = {
+  eye: Eye,
+  pencil: Pencil,
+  archive: Archive,
+  'archive-restore': ArchiveRestore,
+}
+
+function renderStandardCell(column: MetadataColumn, value: StandardCellValue) {
+  const options = {
+    currency: 'currency' in column ? column.currency : undefined,
+    linkType: 'link_type' in column ? column.link_type : undefined,
+  } as const
+  switch (column.format) {
+    case 'number':
+      return standardCellRenderers.number(value, options)
+    case 'date':
+      return standardCellRenderers.date(value, options)
+    case 'datetime':
+      return standardCellRenderers.datetime(value, options)
+    case 'currency':
+      return standardCellRenderers.currency(value, options)
+    case 'boolean':
+      return standardCellRenderers.boolean(value)
+    case 'badge':
+      return standardCellRenderers.badge(value)
+    case 'link':
+      return standardCellRenderers.link(value, options)
+    default:
+      return standardCellRenderers.text(value)
+  }
+}
+
+function getFilterKey(filter: MetadataFilter): string {
+  return filter.parameter.startsWith('filter[')
+    ? filter.parameter.slice(7, -1)
+    : filter.parameter
+}
+
+function getFilterValue(
+  filter: MetadataFilter,
+  search: { status?: string; type?: string },
+): string {
+  const requestedValue =
+    getFilterKey(filter) === 'status'
+      ? (search.status ?? '')
+      : (search.type ?? '')
+  if (filter.options.some((option) => option.value === requestedValue))
+    return requestedValue
+  return getFilterKey(filter) === 'status'
+    ? (filter.options[0]?.value ?? '')
+    : ''
+}
+
+function ClientActions({
+  row,
+  actions,
+  onMutationSuccess,
+}: {
+  row: ClientRow
+  actions: readonly DataTableActionDefinition[]
+  onMutationSuccess: (actionId: string) => void
+}) {
+  const navigate = useNavigate()
+  const archive = useArchiveClientMutation(row.id)
+  const restore = useRestoreClientMutation(row.id)
+  const registry: Record<string, (value: ClientRow) => void> = {
+    view: (value) =>
+      void navigate({
+        to: '/clients/$clientId',
+        params: { clientId: String(value.id) },
+      }),
+    edit: (value) =>
+      void navigate({
+        to: '/clients/$clientId/edit',
+        params: { clientId: String(value.id) },
+      }),
+    archive: () =>
+      archive.mutate(undefined, {
+        onSuccess: () => onMutationSuccess('archive'),
+      }),
+    restore: () =>
+      restore.mutate(undefined, {
+        onSuccess: () => onMutationSuccess('restore'),
+      }),
+  }
+  return (
+    <>
+      <DataTableActions
+        row={row}
+        actions={actions}
+        registry={registry}
+        permittedActionIds={row.permitted_actions ?? []}
+        iconRegistry={clientIconRegistry}
+        pendingActionIds={[
+          ...(archive.isPending ? ['archive'] : []),
+          ...(restore.isPending ? ['restore'] : []),
+        ]}
+        ariaLabel={`Open actions for ${row.name}`}
+      />
+      {archive.isError && (
+        <Alert>Unable to archive this client. Please try again.</Alert>
+      )}
+      {restore.isError && (
+        <Alert>Unable to restore this client. Please try again.</Alert>
+      )}
+    </>
+  )
+}
+
+export function ClientsDataTable() {
+  const navigate = useNavigate()
+  const search = useSearch({ from: '/_authenticated/_application/clients/' })
+  const metadata = useClientMetadataQuery()
+  const configuredMetadata = metadata.data as unknown as Metadata | undefined
+  const status = (
+    configuredMetadata?.filters.find(
+      (filter) => getFilterKey(filter) === 'status',
+    )
+      ? getFilterValue(
+          configuredMetadata.filters.find(
+            (filter) => getFilterKey(filter) === 'status',
+          )!,
+          search,
+        )
+      : (search.status ?? 'active')
+  ) as ClientStatus
+  const page = search.page ?? 1
+  const sort = search.sort ?? 'name'
+  const metadataPageSizes = configuredMetadata?.page_sizes ?? []
+  const pageSize = metadataPageSizes.some((size) => size === search.pageSize)
+    ? (search.pageSize ?? 10)
+    : (configuredMetadata?.page_size.default ?? 10)
+  const filterValues = useMemo(() => {
+    if (!configuredMetadata) return {}
+    return Object.fromEntries(
+      configuredMetadata.filters
+        .map((filter) => [filter.parameter, getFilterValue(filter, search)])
+        .filter(([, value]) => value !== ''),
+    )
+  }, [configuredMetadata, search])
+  const query = useClientsQuery(
+    status,
+    search.search ?? '',
+    page,
+    pageSize,
+    filterValues,
+    sort,
+  )
+
+  const updateSearch = (updates: Partial<typeof search>) =>
+    void navigate({
+      to: '/clients',
+      search: {
+        ...search,
+        ...updates,
+        ...(updates.search !== undefined ||
+        updates.status !== undefined ||
+        updates.type !== undefined ||
+        updates.sort !== undefined ||
+        updates.pageSize !== undefined
+          ? { page: 1 }
+          : {}),
+      },
+    })
+
+  useEffect(() => {
+    if (!configuredMetadata) return
+    const columnIds = new Set(
+      configuredMetadata.columns.map((column) => column.id),
+    )
+    const validUrlColumns = (search.columns ?? '')
+      .split(',')
+      .filter((id) => columnIds.has(id))
+    const normalizedColumns = [...new Set(validUrlColumns)].join(',')
+    if (search.columns !== undefined && normalizedColumns !== search.columns)
+      updateSearch({ columns: normalizedColumns || undefined })
+    if (search.pageSize !== undefined && search.pageSize !== pageSize)
+      updateSearch({ pageSize })
+  }, [configuredMetadata, pageSize, search.columns, search.pageSize])
+
+  const columns = useMemo<ColumnDef<ClientRow>[]>(() => {
+    if (!configuredMetadata) return []
+    const overrides: Partial<Record<string, ColumnDef<ClientRow>>> = {
+      name: {
+        accessorKey: 'name',
+        cell: ({ row }) => (
+          <div className="client-name-cell">
+            <span className="client-avatar" aria-hidden="true">
+              {row.original.name
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join('')
+                .toUpperCase()}
+            </span>
+            <div>
+              <Link
+                className="client-name"
+                to="/clients/$clientId"
+                params={{ clientId: String(row.original.id) }}
+              >
+                {row.original.name}
+              </Link>
+              {row.original.email && (
+                <span className="client-secondary">{row.original.email}</span>
+              )}
+            </div>
+          </div>
+        ),
+      },
+    }
+    return [...configuredMetadata.columns]
+      .sort((left, right) => left.order - right.order)
+      .map((column) => ({
+        ...(overrides[column.id] ?? {
+          accessorKey: column.id,
+          cell: ({ getValue }) =>
+            renderStandardCell(column, getValue() as StandardCellValue),
+        }),
+        id: column.id,
+        header: column.label,
+        enableHiding: column.hideable,
+        enableSorting: column.sortable,
+        meta: {
+          label: column.label,
+          hideable: column.hideable,
+          format: column.format,
+        },
+      }))
+  }, [configuredMetadata])
+
+  const visibleColumnIds = useMemo(() => {
+    if (!configuredMetadata) return []
+    if (search.columns !== undefined)
+      return search.columns
+        .split(',')
+        .filter((id) =>
+          configuredMetadata.columns.some((column) => column.id === id),
+        )
+    return configuredMetadata.columns
+      .filter((column) => column.default_visible)
+      .map((column) => column.id)
+  }, [configuredMetadata, search.columns])
+  const visibility = useMemo<VisibilityState>(() => {
+    const state = Object.fromEntries(
+      columns.map((column) => [
+        column.id ?? '',
+        visibleColumnIds.includes(column.id ?? ''),
+      ]),
+    )
+    state.actions = true
+    return state
+  }, [columns, visibleColumnIds])
+  const actionColumn: ColumnDef<ClientRow> = {
+    id: 'actions',
+    header: 'Actions',
+    enableHiding: false,
+    meta: { label: 'Actions', hideable: false },
+    cell: ({ row }) => (
+      <ClientActions
+        row={row.original}
+        actions={configuredMetadata?.actions ?? []}
+        onMutationSuccess={(actionId) => {
+          const removesCurrentRow =
+            (actionId === 'archive' && status === 'active') ||
+            (actionId === 'restore' && status === 'archived')
+          if (removesCurrentRow && page > 1 && query.data?.data.length === 1)
+            updateSearch({ page: page - 1 })
+        }}
+      />
+    ),
+  }
+  const table = useReactTable({
+    data: (query.data?.data ?? []) as ClientRow[],
+    columns: [...columns, actionColumn],
+    getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
+    pageCount: query.data?.meta.last_page ?? 1,
+    state: { columnVisibility: visibility },
+    onColumnVisibilityChange: (updater) => {
+      const current = table.getState().columnVisibility
+      const next = typeof updater === 'function' ? updater(current) : updater
+      updateSearch({
+        columns: columns
+          .filter((column) => next[column.id ?? ''] !== false)
+          .map((column) => column.id ?? '')
+          .join(','),
+      })
+    },
+  })
+
+  if (metadata.isLoading)
+    return <p className="state">Loading table configuration…</p>
+  if (metadata.isError)
+    return (
+      <main className="page-shell">
+        <Alert>
+          Unable to load table configuration. Please try again.
+          <Button variant="secondary" onClick={() => void metadata.refetch()}>
+            Retry
+          </Button>
+        </Alert>
+      </main>
+    )
+
+  const sortOptions = configuredMetadata!.columns
+    .filter((column) => column.sortable && column.sort_labels)
+    .flatMap((column) => [
+      { value: column.id, label: column.sort_labels!.asc },
+      { value: `-${column.id}`, label: column.sort_labels!.desc },
+    ])
+
+  return (
+    <main className="page-shell">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Workspace</p>
+          <h1>Clients</h1>
+        </div>
+        <Button
+          onClick={() => void navigate({ to: '/clients/new', search: {} })}
+        >
+          Add client
+        </Button>
+      </div>
+      <Card>
+        <CardContent>
+          <div className="toolbar">
+            <DataTableSearch
+              label={configuredMetadata!.search.label}
+              ariaLabel={configuredMetadata!.search.label}
+              placeholder={configuredMetadata!.search.placeholder}
+              value={search.search ?? ''}
+              onChange={(value) => updateSearch({ search: value })}
+            />
+            {configuredMetadata!.filters.map((filter) => (
+              <DataTableFilter
+                key={filter.id}
+                label={filter.label}
+                value={getFilterValue(filter, search)}
+                options={filter.options}
+                onChange={(value) =>
+                  updateSearch({
+                    [getFilterKey(filter)]: value || undefined,
+                  })
+                }
+              />
+            ))}
+            <DataTableFilter
+              label="Sort by"
+              value={sort}
+              options={sortOptions}
+              onChange={(value) => updateSearch({ sort: value as ClientSort })}
+            />
+            <DataTableFilter
+              label="Rows per page"
+              value={String(pageSize)}
+              options={configuredMetadata!.page_sizes.map((size) => ({
+                value: String(size),
+                label: String(size),
+              }))}
+              onChange={(value) => updateSearch({ pageSize: Number(value) })}
+            />
+            <DataTableColumnVisibility table={table} label="Visible columns" />
+          </div>
+        </CardContent>
+      </Card>
+      {query.isLoading && <p className="state">Loading clients…</p>}
+      {query.isError && (
+        <Alert>
+          Unable to load clients. Please try again.
+          <Button variant="secondary" onClick={() => void query.refetch()}>
+            Retry
+          </Button>
+        </Alert>
+      )}
+      <Card>
+        <CardContent>
+          <DataTable
+            table={table}
+            emptyMessage={
+              search.search ? (
+                <h2>No clients found</h2>
+              ) : (
+                'Add your first client to get started.'
+              )
+            }
+          />
+        </CardContent>
+      </Card>
+      {query.data && (
+        <DataTablePagination
+          page={page}
+          pageCount={query.data.meta.last_page}
+          onPageChange={(nextPage) => void updateSearch({ page: nextPage })}
+          ariaLabel="Client pages"
+        />
+      )}
+    </main>
+  )
+}
