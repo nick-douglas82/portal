@@ -12,7 +12,15 @@ import type {
 import { api } from '../../api/http'
 
 export type ClientStatus = 'active' | 'archived' | 'all'
-export type ClientSort = string
+export type ClientSort =
+  | 'name'
+  | '-name'
+  | 'type'
+  | '-type'
+  | 'email'
+  | '-email'
+  | 'created_at'
+  | '-created_at'
 export type ClientPage = ClientsIndexResponses[200]
 export type ContactPage = ClientsContactsIndexResponses[200]
 export type ClientMetadata = ClientsMetadataResponse

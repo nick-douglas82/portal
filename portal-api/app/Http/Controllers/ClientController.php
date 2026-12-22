@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ClientSort;
 use App\Http\Requests\ListClientRequest;
 use App\Http\Requests\StoreClientRequest;
 use App\Http\Requests\UpdateClientRequest;
@@ -56,7 +57,6 @@ class ClientController extends Controller
     public function index(ListClientRequest $request): AnonymousResourceCollection
     {
         $query = Client::query()
-            ->with('contacts')
             ->where('user_id', $request->user()->id);
         $status = $request->validated('status', 'active');
 
@@ -83,9 +83,9 @@ class ClientController extends Controller
             $query->where('type', $type);
         }
 
-        $sort = $request->validated('sort', 'name');
-        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
-        $sortField = ltrim($sort, '-');
+        $sort = ClientSort::from($request->validated('sort', ClientSort::Name->value));
+        $direction = str_starts_with($sort->value, '-') ? 'desc' : 'asc';
+        $sortField = ltrim($sort->value, '-');
 
         return ClientResource::collection(
             $query->orderBy($sortField === 'name' ? 'name_key' : $sortField, $direction)

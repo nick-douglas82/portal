@@ -13,21 +13,27 @@ export function DataTableColumnVisibility<TData extends RowData>({
   return (
     <fieldset className="column-visibility">
       <legend>{label}</legend>
-      {dataColumns.map((column, index) => (
-        <label key={column.id}>
-          <Input
-            type="checkbox"
-            aria-label={`Column toggle ${index + 1}`}
-            checked={column.getIsVisible()}
-            disabled={!column.getCanHide()}
-            onChange={(event) => column.toggleVisibility(event.target.checked)}
-          />
-          {String(
-            (column.columnDef.meta as { label?: string } | undefined)?.label ??
-              column.id,
-          )}
-        </label>
-      ))}
+      {dataColumns.map((column) => {
+        const columnLabel = String(
+          (column.columnDef.meta as { label?: string } | undefined)?.label ??
+            column.id,
+        )
+
+        return (
+          <label key={column.id}>
+            <Input
+              type="checkbox"
+              aria-label={`Toggle ${columnLabel} column visibility`}
+              checked={column.getIsVisible()}
+              disabled={!column.getCanHide()}
+              onChange={(event) =>
+                column.toggleVisibility(event.target.checked)
+              }
+            />
+            {columnLabel}
+          </label>
+        )
+      })}
     </fieldset>
   )
 }

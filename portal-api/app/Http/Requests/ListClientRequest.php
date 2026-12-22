@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ClientSort;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ListClientRequest extends FormRequest
 {
@@ -33,7 +35,7 @@ class ListClientRequest extends FormRequest
             'status' => ['nullable', 'in:active,archived,all'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
-            'sort' => ['nullable', 'string', 'in:name,-name,type,-type,email,-email,created_at,-created_at'],
+            'sort' => ['nullable', Rule::enum(ClientSort::class)],
             'filter' => ['nullable', 'array:type'],
             'filter.type' => ['nullable', 'in:company,individual'],
         ];

@@ -186,7 +186,7 @@ test('authenticated client list supports search, status filtering and empty stat
   await expect(
     page.getByRole('link', { name: 'Acme', exact: true }),
   ).toBeVisible()
-  await page.getByLabel('Status').selectOption('archived')
+  await page.getByLabel('Status', { exact: true }).selectOption('archived')
   await expect.poll(() => requestedStatus).toBe('archived')
   await page.getByLabel('Search clients').fill('missing')
   await expect(
@@ -224,6 +224,40 @@ test('metadata failures have an explicit retry path', async ({ page }) => {
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible()
   expect(metadataRequests).toBe(2)
+})
+
+test('record failures do not render an empty state and can be retried', async ({
+  page,
+}) => {
+  let recordRequests = 0
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({ json: authenticatedUser }),
+  )
+  await page.route('**/api/clients**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/metadata'))
+      return route.fulfill({ json: clientMetadata })
+    recordRequests += 1
+    if (recordRequests <= 4)
+      return route.fulfill({ status: 500, json: { message: 'Unavailable' } })
+    return route.fulfill({
+      json: {
+        data: [clientRecord()],
+        meta: { current_page: 1, last_page: 1, total: 1 },
+        links: {},
+      },
+    })
+  })
+
+  await page.goto('/clients')
+  await expect(
+    page.getByText('Unable to load clients. Please try again.'),
+  ).toBeVisible({ timeout: 15000 })
+  await expect(page.locator('.empty')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(
+    page.getByRole('link', { name: 'Acme', exact: true }),
+  ).toBeVisible()
 })
 
 test('client status presentation follows archived_at', async ({ page }) => {
@@ -373,12 +407,14 @@ test('client list uses metadata, server-side params, and restores URL state', as
   expect(initialRequest?.searchParams.get('per_page')).toBe('1')
   expect(initialRequest?.searchParams.get('filter[type]')).toBe('company')
   expect(initialRequest?.searchParams.get('sort')).toBe('-name')
-  await expect(page.getByLabel('Status')).toHaveValue('archived')
+  await expect(page.getByLabel('Status', { exact: true })).toHaveValue(
+    'archived',
+  )
   await expect(typeFilter).toHaveValue('company')
   await expect(page.getByLabel('Sort by')).toHaveValue('-name')
   await expect(page.getByLabel('Search clients')).toHaveValue('acme')
 
-  await page.getByLabel('Status').selectOption('active')
+  await page.getByLabel('Status', { exact: true }).selectOption('active')
   await typeFilter.selectOption('individual')
   await page.getByLabel('Sort by').selectOption('-email')
   await page.getByLabel('Search clients').fill('updated')
@@ -389,19 +425,48 @@ test('client list uses metadata, server-side params, and restores URL state', as
   await expect(page.getByRole('columnheader', { name: 'Type' })).toHaveCount(0)
 
   await page.reload()
-  await expect(page.getByLabel('Status')).toHaveValue('active')
+  await expect(page.getByLabel('Status', { exact: true })).toHaveValue('active')
   await expect(typeFilter).toHaveValue('individual')
   await expect(page.getByLabel('Sort by')).toHaveValue('-email')
   await expect(page.getByLabel('Search clients')).toHaveValue('updated')
   await expect(
-    page.getByRole('checkbox', { name: 'Column toggle 3' }),
+    page.getByRole('checkbox', { name: 'Toggle Email column visibility' }),
   ).toBeChecked()
   await expect(
-    page.getByRole('checkbox', { name: 'Column toggle 2' }),
+    page.getByRole('checkbox', { name: 'Toggle Type column visibility' }),
   ).not.toBeChecked()
   await expect
     .poll(() => recordRequests.at(-1)?.searchParams.get('sort'))
     .toBe('-email')
+})
+
+test('invalid URL sort values normalize before loading clients', async ({
+  page,
+}) => {
+  const recordRequests: URL[] = []
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({ json: authenticatedUser }),
+  )
+  await page.route('**/api/clients**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/metadata'))
+      return route.fulfill({ json: clientMetadata })
+    recordRequests.push(url)
+    return route.fulfill({
+      json: {
+        data: [],
+        meta: { current_page: 1, last_page: 1, total: 0 },
+        links: {},
+      },
+    })
+  })
+
+  await page.goto('/clients?sort=invalid')
+  await expect(page.getByLabel('Sort by')).toHaveValue('name')
+  await expect(page).toHaveURL(/sort=name/)
+  await expect
+    .poll(() => recordRequests.at(-1)?.searchParams.get('sort'))
+    .toBe('name')
 })
 
 test('client list only shows permitted actions in its dropdown', async ({

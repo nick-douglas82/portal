@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { Archive, ArchiveRestore, Eye, Pencil } from 'lucide-react'
 import {
   getCoreRowModel,
@@ -59,6 +59,21 @@ type Metadata = {
   columns: MetadataColumn[]
   filters: MetadataFilter[]
   actions: DataTableActionDefinition[]
+}
+
+const clientSortValues: readonly ClientSort[] = [
+  'name',
+  '-name',
+  'type',
+  '-type',
+  'email',
+  '-email',
+  'created_at',
+  '-created_at',
+]
+
+function isClientSort(value: string | undefined): value is ClientSort {
+  return value !== undefined && clientSortValues.includes(value as ClientSort)
 }
 
 function normalizeVisibleColumnIds(
@@ -213,7 +228,7 @@ export function ClientsDataTable() {
       : (search.status ?? 'active')
   ) as ClientStatus
   const page = search.page ?? 1
-  const sort = search.sort ?? 'name'
+  const sort = isClientSort(search.sort) ? search.sort : 'name'
   const metadataPageSizes = configuredMetadata?.page_sizes ?? []
   const pageSize = metadataPageSizes.some((size) => size === search.pageSize)
     ? (search.pageSize ?? 10)
@@ -236,21 +251,24 @@ export function ClientsDataTable() {
     metadata.isSuccess,
   )
 
-  const updateSearch = (updates: Partial<typeof search>) =>
-    void navigate({
-      to: '/clients',
-      search: {
-        ...search,
-        ...updates,
-        ...(updates.search !== undefined ||
-        updates.status !== undefined ||
-        updates.type !== undefined ||
-        updates.sort !== undefined ||
-        updates.pageSize !== undefined
-          ? { page: 1 }
-          : {}),
-      },
-    })
+  const updateSearch = useCallback(
+    (updates: Partial<typeof search>) =>
+      void navigate({
+        to: '/clients',
+        search: {
+          ...search,
+          ...updates,
+          ...(updates.search !== undefined ||
+          updates.status !== undefined ||
+          updates.type !== undefined ||
+          updates.sort !== undefined ||
+          updates.pageSize !== undefined
+            ? { page: 1 }
+            : {}),
+        },
+      }),
+    [navigate, search],
+  )
 
   useEffect(() => {
     if (!configuredMetadata) return
@@ -262,7 +280,17 @@ export function ClientsDataTable() {
       updateSearch({ columns: normalizedColumns || undefined })
     if (search.pageSize !== undefined && search.pageSize !== pageSize)
       updateSearch({ pageSize })
-  }, [configuredMetadata, pageSize, search.columns, search.pageSize])
+    if (search.sort !== undefined && search.sort !== sort)
+      updateSearch({ sort })
+  }, [
+    configuredMetadata,
+    pageSize,
+    search.columns,
+    search.pageSize,
+    search.sort,
+    sort,
+    updateSearch,
+  ])
 
   const columns = useMemo<ColumnDef<ClientRow>[]>(() => {
     if (!configuredMetadata) return []
@@ -301,15 +329,22 @@ export function ClientsDataTable() {
       .map((column) => ({
         ...(overrides[column.id] ?? {
           accessorKey: column.id,
-          cell: ({ getValue, row }) =>
-            renderStandardCell(
-              column,
-              column.id === 'status'
-                ? row.original.archived_at
-                  ? 'archived'
-                  : 'active'
-                : (getValue() as StandardCellValue),
-            ),
+          cell: ({ getValue, row }) => {
+            if (column.id === 'status') {
+              const status = row.original.archived_at ? 'archived' : 'active'
+              return (
+                <span
+                  className={
+                    status === 'archived' ? 'badge badge-muted' : 'badge'
+                  }
+                >
+                  {status}
+                </span>
+              )
+            }
+
+            return renderStandardCell(column, getValue() as StandardCellValue)
+          },
         }),
         id: column.id,
         header: column.label,
@@ -460,20 +495,22 @@ export function ClientsDataTable() {
           </Button>
         </Alert>
       )}
-      <Card>
-        <CardContent>
-          <DataTable
-            table={table}
-            emptyMessage={
-              search.search ? (
-                <h2>No clients found</h2>
-              ) : (
-                'Add your first client to get started.'
-              )
-            }
-          />
-        </CardContent>
-      </Card>
+      {!query.isLoading && !query.isError && (
+        <Card>
+          <CardContent>
+            <DataTable
+              table={table}
+              emptyMessage={
+                search.search ? (
+                  <h2>No clients found</h2>
+                ) : (
+                  'Add your first client to get started.'
+                )
+              }
+            />
+          </CardContent>
+        </Card>
+      )}
       {query.data && (
         <DataTablePagination
           page={page}
