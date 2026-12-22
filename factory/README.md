@@ -1,10 +1,21 @@
-# Portal development workflow
+# Portal Factory
 
-The Portal Factory is now a lightweight Codex skill, not a separate workflow application. GitHub Issues, Project #4, normal Git branches and PRs hold the state.
+A lightweight Codex-driven software factory inspired by [ZazenCodes V2](https://github.com/zazencodes/zazencodes-season-3/tree/main/src/software-factory-claude-code-v2). GitHub Issues, Project #4, normal Git branches and PRs hold the state. Native Codex specialists do the work; the orchestrator coordinates the stages and the final readiness decision.
 
-From the normal Portal checkout, ask Codex: **Use Portal Factory to implement [requirement].** The skill creates/reuses an issue, obtains exact human specification approval, implements on a regular branch, runs focused tests, gets one independent review including Ponytail, pushes the branch and creates a PR. After required CI and real development compatibility checks where relevant, it hands back the normal checkout on that branch. You test and merge. There is no separate CLI completion or cleanup step.
+From the normal Portal checkout, ask Codex: **Use Portal Factory to implement [requirement].** Approve the exact specification when asked, then test and merge the ready PR. No separate CLI completion or cleanup step. Subsequent requests reconcile GitHub automatically.
 
-QUICK is for small changes, STANDARD for ordinary features, DEEP for sensitive or cross-cutting work. The native reviewer is read-only by instruction, not by an enforceable permission boundary.
+| Stage | Responsibility |
+| --- | --- |
+| Intake/specification | Orchestrator for QUICK; specifier for STANDARD/DEEP; exact human issue approval |
+| Build | Dedicated builder, normal Git branch, focused tests |
+| Gate | Draft PR, existing scope-aware GitHub Actions validation |
+| Review | Independent general reviewer (includes Ponytail); interface and security specialists as routed |
+| Remediation | Builder fixes findings, new commit, fresh gate and independent review; maximum two fix rounds |
+| Ready | Orchestrator verifies exact approval, head, checks and reviews; human merges |
+
+QUICK covers small low-risk changes with only the general reviewer unless UI or security surfaces require additional review. STANDARD covers ordinary features and architecture; DEEP covers sensitive/cross-cutting changes with a security specialist. At most two reviewers at once; close finished agents and preserve evidence on the PR. No independent review by the builder. If a thread cannot be opened, preserve the draft and resume only missing work in a fresh conversation.
+
+Unlike V2, this adaptation runs one feature at a time in the normal checkout rather than concurrent feature worktrees, uses GitHub as its status display, retains explicit specification and merge approval, and never auto-merges. It is intentionally not an unattended background service. Custom roles inherit session permissions; role restrictions and the readiness decision are instructions, not a separate security boundary. Existing CI is deterministic.
 
 ## Development and CI
 
@@ -20,3 +31,4 @@ Merge the simplification PR first. Use the current instructions from main. Do no
 If a previous issue is still in progress (for example issue #27 / PR #28), resume that exact GitHub issue and its existing branch, preserving its approval and commits. Inspect live PR state, `git worktree list --porcelain`, current branch, dirty/untracked files and exact local/remote commit IDs. If a legacy issue branch is checked out in an old worktree, only remove the worktree once its branch ref preserves all commits and it is safe and clean; use ordinary non-forced `git worktree remove PATH` followed by `git worktree prune`. Leave any dirty/ignored files that prevent safe removal intact and resolve them explicitly. Never delete or reset a branch or checkout. Then switch the clean primary checkout to that branch, verifying the same commit, and merge updated main into it if needed using normal Git (no force/rebase). If the branch is already in the primary checkout, just resume it. If an old PR is merged, do not resurrect it; clean only a verified clean legacy worktree if one remains.
 
 Use the live issue/PR and actual evidence to continue only missing steps. Do not reimplement or repeat passing evidence for an unchanged commit. If main is incorporated or code changes, review and validate the resulting commit appropriately. Leave the old local state files alone; they no longer control intake. No automatic deletion of legacy worktrees, credentials, data or history occurs when this PR is merged.
+
