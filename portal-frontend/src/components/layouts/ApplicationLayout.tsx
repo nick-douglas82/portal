@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { Outlet, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 
+import { ApplicationSidebar } from '../ApplicationSidebar'
 import { logout } from '../../domains/users/api'
 import { currentUserQueryKey } from '../../domains/users/queries/current-user'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '../ui/sidebar'
 
 export function ApplicationLayout() {
   const navigate = useNavigate()
@@ -36,26 +38,25 @@ export function ApplicationLayout() {
   }
 
   return (
-    <div className="application-shell">
-      <header className="app-header">
-        <Link className="brand" to="/dashboard">
-          Portal
-        </Link>
-        <nav aria-label="Primary navigation">
-          <Link to="/dashboard">Dashboard</Link>
-          <Link to="/clients">Clients</Link>
-        </nav>
-        <button
-          className="sign-out"
-          type="button"
-          onClick={() => void handleLogout()}
-          disabled={isLoggingOut}
-        >
-          {isLoggingOut ? 'Signing out…' : 'Sign out'}
-        </button>
-      </header>
-      {logoutError && <p role="alert">{logoutError}</p>}
-      <Outlet />
-    </div>
+    <SidebarProvider className="application-shell">
+      <ApplicationSidebar
+        isLoggingOut={isLoggingOut}
+        onLogout={() => void handleLogout()}
+      />
+      <SidebarInset>
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4">
+          <SidebarTrigger aria-label="Toggle navigation" />
+          <span className="text-sm font-medium text-muted-foreground md:hidden">
+            Portal
+          </span>
+        </header>
+        {logoutError && (
+          <p className="alert mx-4 mt-4" role="alert">
+            {logoutError}
+          </p>
+        )}
+        <Outlet />
+      </SidebarInset>
+    </SidebarProvider>
   )
 }
