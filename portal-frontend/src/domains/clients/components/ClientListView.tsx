@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import {
   getCoreRowModel,
   useReactTable,
@@ -178,7 +178,14 @@ export function ClientListView() {
           standardCellRenderers.date(getValue<string | null>()),
       },
     }
-    return (metadata.data?.columns ?? [])
+    const allColumns = (
+      Object.keys(clientColumnOverrides) as ClientColumnId[]
+    ).map((id) => ({
+      ...clientColumnOverrides[id],
+      id,
+    }))
+    if (!metadata.data?.columns) return allColumns
+    return metadata.data.columns
       .filter((column) => clientColumnOverrides[column.id])
       .map((column) => ({
         ...clientColumnOverrides[column.id],
@@ -230,17 +237,6 @@ export function ClientListView() {
       })
     },
   })
-  useEffect(() => {
-    if (params.columns && columns.length > 0) {
-      table.setOptions((previous) => ({
-        ...previous,
-        state: {
-          ...previous.state,
-          columnVisibility: visibility ?? {},
-        },
-      }))
-    }
-  }, [columns.length, params.columns, table, visibility])
   return (
     <main className="page-shell">
       <div className="page-heading">
