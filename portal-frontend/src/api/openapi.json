@@ -765,20 +765,13 @@
                         "name": "sort",
                         "in": "query",
                         "schema": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "enum": [
-                                "name",
-                                "-name",
-                                "type",
-                                "-type",
-                                "email",
-                                "-email",
-                                "created_at",
-                                "-created_at",
-                                null
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/ClientSort"
+                                },
+                                {
+                                    "type": "null"
+                                }
                             ]
                         }
                     },
@@ -809,17 +802,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "allOf": [
-                                                    {
-                                                        "$ref": "#/components/schemas/ClientResource"
-                                                    },
-                                                    {
-                                                        "type": "object",
-                                                        "required": [
-                                                            "contacts"
-                                                        ]
-                                                    }
-                                                ]
+                                                "$ref": "#/components/schemas/ClientResource"
                                             }
                                         },
                                         "links": {
@@ -2119,6 +2102,20 @@
                     "updated_at"
                 ],
                 "title": "ClientResource"
+            },
+            "ClientSort": {
+                "type": "string",
+                "enum": [
+                    "name",
+                    "-name",
+                    "type",
+                    "-type",
+                    "email",
+                    "-email",
+                    "created_at",
+                    "-created_at"
+                ],
+                "title": "ClientSort"
             },
             "StoreClientContactRequest": {
                 "type": "object",

@@ -45,6 +45,11 @@ export type ClientResource = {
 };
 
 /**
+ * ClientSort
+ */
+export type ClientSort = 'name' | '-name' | 'type' | '-type' | 'email' | '-email' | 'created_at' | '-created_at';
+
+/**
  * StoreClientContactRequest
  */
 export type StoreClientContactRequest = {
@@ -287,7 +292,7 @@ export type ClientsIndexData = {
     status?: 'active' | 'archived' | 'all' | null;
     page?: number | null;
     per_page?: number | null;
-    sort?: 'name' | '-name' | 'type' | '-type' | 'email' | '-email' | 'created_at' | '-created_at' | null;
+    sort?: ClientSort | null;
     'filter[type]'?: 'company' | 'individual' | null;
   };
   url: '/clients';
@@ -336,9 +341,7 @@ export type ClientsIndexResponses = {
    * Paginated set of `ClientResource`
    */
   200: {
-    data: Array<ClientResource & {
-      [key: string]: unknown;
-    }>;
+    data: Array<ClientResource>;
     links: {
       first: string | null;
       last: string | null;
