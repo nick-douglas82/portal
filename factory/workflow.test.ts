@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob, handoffCommit,
+  approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob, handoffCommit, preparedCommit,
   invalidateEvidence, markReady, recordReview, recordValidation, requiredRoles,
   requirePassingEvidence, resetApproval, specify, type Evidence, type Job,
 } from "./workflow.ts";
@@ -143,6 +143,14 @@ describe("workflow gates", () => {
     const draft = attachPullRequest(reviewed(), 4, commit);
     expect(() => handoffCommit(reviewed())).toThrow();
     expect(() => handoffCommit(draft)).toThrow();
+    expect(preparedCommit(draft)).toBe(commit);
+    expect(() => preparedCommit(reviewed())).toThrow();
+    expect(() => preparedCommit({ ...draft, reviews: {} })).toThrow();
+    const releasedDraft = { ...draft, worktree: { ...worktree, handedOff: true } };
+    expect(preparedCommit(releasedDraft)).toBe(commit);
+    expect(() => beginValidation(releasedDraft)).toThrow("Restore");
+    expect(() => complete(releasedDraft, commit, true)).toThrow();
+    expect(markReady(releasedDraft, commit, true).ready).toBe(true);
     const ready = markReady(draft, commit, true);
     expect(handoffCommit(ready)).toBe(commit);
     expect(() => handoffCommit({ ...ready, reviews: {} })).toThrow();

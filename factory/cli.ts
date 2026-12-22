@@ -6,7 +6,7 @@ import { configureProject, initializeProject, syncProject } from "./project.ts";
 import { changedScope, checkCommit } from "./checks.ts";
 import { JobStore } from "./store.ts";
 import {
-  approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob, handoffCommit,
+  approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob, handoffCommit, preparedCommit,
   invalidateEvidence, markReady, recordReview, recordValidation, requireActive,
   requireApproval, requireCondition, requirePassingEvidence, requiredRoles, resetApproval, specify,
   type Evidence, type Job, type Mode, type Role, type Verdict,
@@ -158,14 +158,17 @@ function requireCleanPrimary(): void {
   requireCondition(!git(["status", "--porcelain", "--untracked-files=all"]), "Primary checkout has changes. Preserve them before switching branches.");
 }
 
-function handoff(job: Job): void {
-  const commit = handoffCommit(job);
+function releaseWorktree(job: Job): Job {
+  const commit = preparedCommit(job);
   const worktree = job.worktree!;
   requireCondition(worktree.path === worktreePath(job.issue) && worktree.branch === branchName(job.issue), "Unexpected worktree metadata.");
   const pullRequest = readPullRequest(job.pullRequest!);
   verifyPullRequest(job, pullRequest, commit);
-  requireCondition(pullRequest.state === "OPEN" && !pullRequest.isDraft, "Expected an open, ready PR.");
-  requireCleanPrimary();
+  requireCondition(pullRequest.state === "OPEN", "Expected an open PR.");
+  if (worktree.handedOff) {
+    requireCondition(!existsSync(worktree.path), "Unexpected worktree after release.");
+    return job;
+  }
   const localRef = "refs/heads/" + worktree.branch;
   const remoteRef = "refs/remotes/origin/" + worktree.branch;
   git(["fetch", "origin", localRef + ":" + remoteRef]);
@@ -175,7 +178,21 @@ function handoff(job: Job): void {
     git(["worktree", "remove", worktree.path]);
   }
   git(["worktree", "prune"]);
-  store.save({ ...job, worktree: { ...worktree, handedOff: true } });
+  git(["branch", "--set-upstream-to=origin/" + worktree.branch, worktree.branch]);
+  const released = store.save({ ...job, worktree: { ...worktree, handedOff: true } });
+  console.log("Released issue worktree: " + worktree.path);
+  return released;
+}
+
+function handoff(job: Job): void {
+  const commit = handoffCommit(job);
+  requireCleanPrimary();
+  const released = releaseWorktree(job);
+  const worktree = released.worktree!;
+  const localRef = "refs/heads/" + worktree.branch;
+  const remoteRef = "refs/remotes/origin/" + worktree.branch;
+  git(["fetch", "origin", localRef + ":" + remoteRef]);
+  requireCondition(git(["rev-parse", localRef]) === commit && git(["rev-parse", remoteRef]) === commit, "Local and pushed branches must match the validated PR commit.");
   git(["switch", "--no-overwrite-ignore", worktree.branch]);
   git(["branch", "--set-upstream-to=origin/" + worktree.branch, worktree.branch]);
   requireCondition(git(["rev-parse", "HEAD"]) === commit, "Primary checkout is not at the validated commit.");
@@ -213,6 +230,7 @@ function evidence(commit: string, verdict: Verdict, summary: string): Evidence {
 }
 
 function prepare(job: Job): Job {
+  if (job.stage === "awaiting-merge-approval") return releaseWorktree(job);
   const commit = cleanCommit(job);
   requireCondition(job.scope === changedScope(verifyWorktree(job), job.worktree!.base, commit), "Validation scope is missing or stale.");
   requirePassingEvidence(job, commit);
@@ -244,8 +262,7 @@ function prepare(job: Job): Job {
   requireCondition(pullRequest.state === "OPEN" && pullRequest.isDraft, "Expected an open draft PR.");
   github(["pr", "edit", String(pullRequest.number), "--repo", repository, "--body", body]);
   const next = store.save(attachPullRequest(job, pullRequest.number, commit));
-  issueComment(job.issue, "Factory draft PR: " + pullRequest.url + "\nValidated commit: " + commit + "\nAwaiting GitHub Actions and human merge.");
-  return next;
+  return releaseWorktree(next);
 }
 
 function execute(command: string, argumentsList: string[]): void {
@@ -305,7 +322,7 @@ function execute(command: string, argumentsList: string[]): void {
     return;
   }
   if (command === "restore-worktree") { restoreWorktree(current); return; }
-  let job = reconcile(current, command === "complete", command === "handoff");
+  let job = reconcile(current, command === "complete", ["prepare", "ready", "handoff", "resume"].includes(command) && current.stage === "awaiting-merge-approval");
   if (command === "resume") {
     requireCondition(job.stage !== "completed", "Job is completed.");
     console.log(store.save({ ...job, paused: false }));
@@ -351,6 +368,10 @@ function execute(command: string, argumentsList: string[]): void {
   if (command === "validate") {
     const commit = cleanCommit(job);
     const scope = changedScope(verifyWorktree(job), job.worktree!.base, commit);
+    if (job.validation?.verdict === "pass" && job.validation.commit === commit && job.scope === scope && job.stage !== "remediation") {
+      console.log("Reusing passing validation for " + commit + ": " + job.validation.summary);
+      return;
+    }
     draftIfOpen(job);
     job = store.save(beginValidation(job, scope));
     try {
@@ -375,10 +396,25 @@ function execute(command: string, argumentsList: string[]): void {
     console.log(next);
     return;
   }
+  if (command === "review-batch") {
+    requireCondition(argumentsList.length > 0 && argumentsList.length % 3 === 0, "Provide ROLE VERDICT SUMMARY triples.");
+    const commit = cleanCommit(job);
+    const seen = new Set<string>();
+    let next = job;
+    for (let index = 0; index < argumentsList.length; index += 3) {
+      const [role, verdict, summary] = argumentsList.slice(index, index + 3);
+      requireCondition(role && !seen.has(role) && (verdict === "pass" || verdict === "fail") && summary, "Invalid or duplicate review entry.");
+      if (role === "ponytail") requirePonytail();
+      seen.add(role);
+      next = recordReview(next, role as Role, evidence(commit, verdict, summary));
+    }
+    console.log(store.save(next));
+    return;
+  }
   if (command === "prepare") { console.log(prepare(job)); return; }
   if (command === "ready") {
-    const commit = cleanCommit(job);
-    requirePassingEvidence(job, commit);
+    job = releaseWorktree(job);
+    const commit = preparedCommit(job);
     requireCondition(job.pullRequest, "No PR.");
     const pullRequest = readPullRequest(job.pullRequest);
     verifyPullRequest(job, pullRequest, commit);
@@ -417,7 +453,7 @@ try {
   verifyPrimary();
   const [command = "status", ...argumentsList] = process.argv.slice(2);
   store.withLock(() => {
-    const updatesProject = ["start", "spec", "worktree", "validate", "review", "prepare", "ready", "handoff", "restore-worktree", "pause", "resume", "complete", "cleanup"].includes(command);
+    const updatesProject = ["start", "spec", "worktree", "validate", "review", "review-batch", "prepare", "ready", "handoff", "restore-worktree", "pause", "resume", "complete", "cleanup"].includes(command);
     if (updatesProject) projectNumber();
     const previous = store.read();
     try {

@@ -2,6 +2,10 @@ import { requireCondition } from "./workflow.ts";
 
 export type Scope = "factory" | "backend" | "frontend" | "full-stack";
 
+export function isDevelopmentOnlyBackendChange(paths: string[]): boolean {
+  return paths.length > 0 && paths.every(path => /^portal-api\/(database\/(seeders|factories)|tests)\/.+\.php$/.test(path));
+}
+
 export function classifyPaths(paths: string[]): Scope {
   requireCondition(paths.length > 0, "No committed changes to validate.");
   let backend = false;
