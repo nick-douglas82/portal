@@ -19,11 +19,12 @@ Ask Codex from the root: **Use Portal Factory to implement [requirement].** Code
 
 | Command (prefix with `bun factory/cli.ts`) | Purpose |
 | --- | --- |
-| `status` | Inspect active job and required reviews |
+| `status` | Inspect active job; refresh GitHub when awaiting merge or finalization (`--local` for offline inspection) |
+| `refresh` | Reconcile existing issue/PR with GitHub, finalize and archive a verified merge |
 | `project-init [NUMBER]` | Create or select and link a GitHub Project |
 | `project-check` | Verify configured GitHub Project |
 | `ponytail-path` | Locate the actual installed review skill |
-| `start ISSUE STANDARD` | Reserve an open issue (QUICK/DEEP also supported) |
+| `start ISSUE STANDARD` | Reconcile previous job against GitHub, then reserve an open issue (QUICK/DEEP also supported) |
 | `spec` | Publish exact specification approval request |
 | `worktree` | Verify approval and create issue worktree |
 | `validate` | Run checks on an isolated committed snapshot |
@@ -45,7 +46,7 @@ The project receives Todo before approval, In Progress while working and Done af
 
 Test in the existing development environment: Docker/Sail, existing PostgreSQL database and credentials, existing frontend dev server and local URLs. Keep existing environment files and data. Only apply required non-destructive migrations through Sail and install changed lockfile dependencies where needed. Do not use the isolated validator's SQLite configuration or a separate Artisan server for manual UI testing.
 
-If CI fails or feedback requires changes, Codex uses `restore-worktree` to return the issue branch to isolated implementation and revalidate the changed commit. After human merge, switch the clean primary checkout to main and fast-forward it, then use `complete` and `cleanup` from the current factory version. No force-removal, reset or deletion of the primary checkout.
+If CI fails or feedback requires changes, Codex uses `restore-worktree` to return the issue branch to isolated implementation and revalidate the changed commit. After human merge, `refresh` automatically finalizes the exact reviewed PR, synchronizes Done, and archives the job; new intake always runs this check. Use the current factory version. A closed issue or closed-unmerged PR alone never authorizes cleanup. No force-removal, reset or deletion of the primary checkout.
 
 ## Specialists and validation
 

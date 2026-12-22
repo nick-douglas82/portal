@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { requireCondition, type Approval, type Job } from "./workflow.ts";
+import { complete, handoffCommit, requireCondition, type Approval, type Job } from "./workflow.ts";
 
 export const repository = "nick-douglas82/portal";
 export const owner = "nick-douglas82";
@@ -53,3 +53,13 @@ export function verifyPullRequest(job: Job, pullRequest: PullRequest, commit: st
     && (job.pullRequest === null || pullRequest.number === job.pullRequest), "Pull request does not match the issue worktree and commit.");
 }
 
+
+export function reconcileMergedPullRequest(job: Job, pullRequest: PullRequest): Job {
+  requireCondition(job.pullRequest === pullRequest.number && job.validation?.verdict === "pass" && job.ready, "The merged PR lacks recorded ready evidence.");
+  requireCondition(pullRequest.state === "MERGED" && pullRequest.mergedBy?.login === owner, "Human merge not verified.");
+  verifyPullRequest(job, pullRequest, job.validation.commit);
+  if (job.stage === "completed") return job;
+  // A verified human merge of the exact reviewed commit is terminal, even if the local job was paused.
+  const unpaused = { ...job, paused: false };
+  return complete(unpaused, handoffCommit(unpaused), true);
+}

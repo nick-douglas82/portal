@@ -63,16 +63,20 @@ export class JobStore {
     return updated;
   }
 
+  archiveCompleted(): void {
+    const previous = this.read();
+    requireCondition(previous && previous.stage === "completed" && previous.worktree === null, "Only completed, cleaned jobs can be archived.");
+    const history = join(this.directory, "history");
+    mkdirSync(history, { recursive: true, mode: 0o700 });
+    const archive = join(history, previous.issue + ".json");
+    requireCondition(!existsSync(archive), "History already exists for this issue.");
+    renameSync(this.activePath, archive);
+  }
+
   start(job: Job): Job {
     const previous = this.read();
     requireCondition(!previous || previous.stage === "completed" && previous.worktree === null, "An active job or uncleaned worktree already exists.");
-    if (previous) {
-      const history = join(this.directory, "history");
-      mkdirSync(history, { recursive: true, mode: 0o700 });
-      const archive = join(history, previous.issue + ".json");
-      requireCondition(!existsSync(archive), "History already exists for this issue.");
-      renameSync(this.activePath, archive);
-    }
+    if (previous) this.archiveCompleted();
     return this.save(job);
   }
 }
