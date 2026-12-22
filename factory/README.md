@@ -28,9 +28,10 @@ Ask Codex from the root: **Use Portal Factory to implement [requirement].** Code
 | `worktree` | Verify approval and create issue worktree |
 | `validate` | Run checks on an isolated committed snapshot |
 | `review ROLE pass "Evidence"` | Record a real independent review |
-| `prepare` | Push reviewed commit and prepare draft PR |
+| `review-batch ROLE pass "Evidence" ...` | Record multiple actual verdicts and sync once; any failure goes last |
+| `prepare` | Push reviewed commit, verify draft PR and automatically remove the clean worktree before CI |
 | `ready` | Verify Actions and mark ready for human merge |
-| `handoff` | Release the clean worktree and track the reviewed PR branch in the primary checkout for UI testing |
+| `handoff` | Track the reviewed PR branch in the primary checkout for UI testing after CI |
 | `restore-worktree` | Return the branch to its isolated worktree if UI testing identifies fixes |
 | `pause` / `resume` | Pause or reconcile and resume |
 | `sync` | Reconcile GitHub Project item with local state |
@@ -40,11 +41,11 @@ The project receives Todo before approval, In Progress while working and Done af
 
 ## Manual UI testing
 
-After a ready application PR, Codex runs `bun factory/cli.ts handoff` from the primary checkout. This verifies the reviewed, pushed commit and refuses dirty checkouts, removes only the clean issue worktree, prunes worktree metadata and switches the normal checkout to the PR branch with its upstream. The local factory state retains the exact reviewed commit and worktree metadata for verified completion.
+`prepare` automatically verifies the pushed commit and draft PR, removes only the clean issue worktree and prunes its registration before CI completes, leaving the primary checkout untouched. Local state retains the reviewed commit and worktree metadata for verified completion. When UI testing is needed, after CI passes Codex runs `bun factory/cli.ts handoff` from the primary checkout. This verifies the exact commit, refuses dirty checkouts and switches the normal checkout to the PR branch with its upstream.
 
 Test in the existing development environment: Docker/Sail, existing PostgreSQL database and credentials, existing frontend dev server and local URLs. Keep existing environment files and data. Only apply required non-destructive migrations through Sail and install changed lockfile dependencies where needed. Do not use the isolated validator's SQLite configuration or a separate Artisan server for manual UI testing.
 
-If feedback requires changes, Codex uses `restore-worktree` to return the issue branch to isolated implementation and revalidate the changed commit. After human merge, switch the clean primary checkout to main and fast-forward it, then use `complete` and `cleanup` from the current factory version. No force-removal, reset or deletion of the primary checkout.
+If CI fails or feedback requires changes, Codex uses `restore-worktree` to return the issue branch to isolated implementation and revalidate the changed commit. After human merge, switch the clean primary checkout to main and fast-forward it, then use `complete` and `cleanup` from the current factory version. No force-removal, reset or deletion of the primary checkout.
 
 ## Specialists and validation
 
@@ -53,7 +54,7 @@ The orchestrator plans and implements routine work directly in the issue worktre
 Local and GitHub Actions validation use `factory/checks.ts`. A Git archive of the exact commit is extracted to a disposable directory. Dependencies, temporary HOME, SQLite and generated files live there rather than in the normal Portal environment. No existing application .env, credentials, cached config, Postgres, Redis or Sail volumes are imported. Application code is assumed trusted after specification approval; this is resource isolation, not a hostile-code sandbox. A fresh temp directory is removed on exit.
 
 - Factory: Bun tests and TypeScript checking.
-- Backend: Composer locked dependencies, Pint for changed PHP files, PHPUnit using SQLite, regenerate and compare Scramble contract.
+- Backend: Composer locked dependencies, Pint for changed PHP files, PHPUnit using SQLite, regenerate and compare Scramble contract. If every changed file is a PHP seeder, factory or test, validate factory and backend only, compare the checked-in contracts, and explicitly report contract regeneration and frontend checks as not applicable. Runtime, tooling, contract and mixed changes retain their existing checks. Each check logs elapsed time; reuse passing local evidence on the same commit.
 - Frontend (and backend contract consumer): Bun locked dependencies, compare API and frontend OpenAPI snapshots, regenerate and compare types, Oxlint, Prettier for changed files, existing test script if configured, TypeScript/build. The current frontend has no test script; independent testing reviewer must block behavior changes with inadequate coverage, rather than pretending tests passed. Add approved test tooling as part of the first feature needing it.
 - Unknown paths block until explicitly classified. Changes to the validation implementation or workflow additionally exercise both applications. Formatting is scoped to changed files (the existing main branch has unrelated Pint issues); untouched files are not rewritten. The exact same required status check runs for factory and application PRs.
 
@@ -65,6 +66,6 @@ Only one active issue; worktrees live alongside the primary checkout in `portal-
 
 ## Acceptance smoke test
 
-After the factory is merged, on a disposable clone: configure Projects, create a tiny issue, verify worktree creation fails before approval, approve the exact revision, implement and commit, validate, pause/resume, obtain actual independent reviewer verdicts, prepare a draft and wait for CI. Mark it ready and verify handoff switches the primary checkout to the exact pushed branch without changing existing ignored environment files; test restoring the worktree if changes are needed. Verify the project and dashboard follow the workflow. Stop without merging; the owner can close the disposable PR manually. Run a real small full-stack feature after the factory is merged to verify application checks and local environment compatibility. No live workflow smoke test, Mac Ponytail invocation, branch protection or Project setup is claimed by the repository itself.
+After the factory is merged, on a disposable clone: configure Projects, create a tiny issue, verify worktree creation fails before approval, approve the exact revision, implement and commit, validate, pause/resume, obtain actual independent reviewer verdicts, prepare a draft, verify the issue worktree is removed immediately, then wait for CI. Mark it ready and verify handoff switches the primary checkout to the exact pushed branch without changing existing ignored environment files; test restoring the worktree if changes are needed. Verify the project and dashboard follow the workflow. Stop without merging; the owner can close the disposable PR manually. Run a real small full-stack feature after the factory is merged to verify application checks and local environment compatibility. No live workflow smoke test, Mac Ponytail invocation, branch protection or Project setup is claimed by the repository itself.
 
 Local state and shared GitHub credentials are not a tamper-resistant audit/security boundary. Agents must never approve, merge, force-push or deploy. No unattended background execution.

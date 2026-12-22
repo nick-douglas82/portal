@@ -163,11 +163,16 @@ export function markReady(job: Job, commit: string, checksPassed: boolean): Job 
   return { ...job, ready: true };
 }
 
-export function handoffCommit(job: Job): string {
-  requireCondition(job.stage === "awaiting-merge-approval" && job.ready && job.pullRequest && job.worktree && job.validation,
-    "A reviewed PR with passing GitHub Actions is required before UI handoff.");
+export function preparedCommit(job: Job): string {
+  requireCondition(job.stage === "awaiting-merge-approval" && job.pullRequest && job.worktree && job.validation,
+    "A reviewed, pushed PR is required before worktree release.");
   requirePassingEvidence(job, job.validation.commit);
   return job.validation.commit;
+}
+
+export function handoffCommit(job: Job): string {
+  requireCondition(job.ready, "Passing GitHub Actions is required before UI handoff.");
+  return preparedCommit(job);
 }
 
 export function complete(job: Job, commit: string, mergedByOwner: boolean): Job {

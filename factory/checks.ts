@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { classifyPaths, type Scope } from "./scope.ts";
+import { classifyPaths, isDevelopmentOnlyBackendChange, type Scope } from "./scope.ts";
 import { requireCondition } from "./workflow.ts";
 
 function command(program: string, argumentsList: string[], directory: string, environment = process.env, logOutput = false): string {
@@ -56,7 +56,8 @@ export function jsonFingerprint(path: string): string {
 export function checkCommit(directory: string, base: string, commit: string): string {
   const paths = changedPaths(directory, base, commit);
   const changeScope = classifyPaths(paths);
-  const scope = paths.some(path => ["factory/checks.ts", ".github/workflows/portal-factory.yml"].includes(path)) ? "full-stack" : changeScope;
+  const scope = paths.some(path => ["factory/checks.ts", "factory/scope.ts", ".github/workflows/portal-factory.yml"].includes(path)) ? "full-stack" : changeScope;
+  const developmentOnly = isDevelopmentOnlyBackendChange(paths);
   const temporary = mkdtempSync(join(tmpdir(), "portal-validation-"));
   const source = join(temporary, "source");
   const home = join(temporary, "home");
@@ -87,7 +88,9 @@ export function checkCommit(directory: string, base: string, commit: string): st
     };
     function check(label: string, program: string, argumentsList: string[], workingDirectory: string): void {
       console.log("Running " + label);
+      const started = Date.now();
       console.log(command(program, argumentsList, workingDirectory, environment, true));
+      console.log(label + " completed in " + ((Date.now() - started) / 1000).toFixed(1) + "s");
       checks.push(label);
     }
     const factory = join(source, "factory");
@@ -103,10 +106,15 @@ export function checkCommit(directory: string, base: string, commit: string): st
       if (changedPhp.length) check("API changed-file formatting", "php", ["vendor/bin/pint", "--test", ...changedPhp], backend);
       else console.log("API formatting not applicable: no PHP files changed.");
       check("API PHPUnit", "php", ["vendor/bin/phpunit"], backend);
-      check("API OpenAPI export", "composer", ["run-script", "--no-interaction", "contract:export"], backend);
-      requireCondition(jsonFingerprint(contract) === expectedContract, "API OpenAPI snapshot is stale. Regenerate and commit it.");
+      if (developmentOnly) {
+        requireCondition(jsonFingerprint(join(source, "portal-frontend/src/api/openapi.json")) === expectedContract, "Frontend OpenAPI snapshot differs from API contract.");
+        checks.push("Contract regeneration and frontend checks: not applicable (only backend seeders, factories or PHP tests changed)");
+      } else {
+        check("API OpenAPI export", "composer", ["run-script", "--no-interaction", "contract:export"], backend);
+        requireCondition(jsonFingerprint(contract) === expectedContract, "API OpenAPI snapshot is stale. Regenerate and commit it.");
+      }
     }
-    if (scope !== "factory") {
+    if (scope !== "factory" && !developmentOnly) {
       const frontend = join(source, "portal-frontend");
       rmSync(join(frontend, ".env"), { force: true });
       const contract = join(frontend, "src/api/openapi.json");
