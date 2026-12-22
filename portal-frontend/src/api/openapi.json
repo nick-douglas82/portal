@@ -525,6 +525,23 @@
                                                                     "properties": {
                                                                         "value": {
                                                                             "type": "string",
+                                                                            "const": "all"
+                                                                        },
+                                                                        "label": {
+                                                                            "type": "string",
+                                                                            "const": "All types"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "value",
+                                                                        "label"
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "value": {
+                                                                            "type": "string",
                                                                             "const": "company"
                                                                         },
                                                                         "label": {
@@ -555,8 +572,8 @@
                                                                     ]
                                                                 }
                                                             ],
-                                                            "minItems": 2,
-                                                            "maxItems": 2
+                                                            "minItems": 3,
+                                                            "maxItems": 3
                                                         }
                                                     },
                                                     "required": [
@@ -786,6 +803,7 @@
                             "enum": [
                                 "company",
                                 "individual",
+                                "all",
                                 null
                             ]
                         }

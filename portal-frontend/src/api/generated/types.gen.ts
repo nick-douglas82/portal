@@ -243,6 +243,10 @@ export type ClientsMetadataResponses = {
         type: 'select';
         options: [
           {
+            value: 'all';
+            label: 'All types';
+          },
+          {
             value: 'company';
             label: 'Company';
           },
@@ -293,7 +297,7 @@ export type ClientsIndexData = {
     page?: number | null;
     per_page?: number | null;
     sort?: ClientSort | null;
-    'filter[type]'?: 'company' | 'individual' | null;
+    'filter[type]'?: 'company' | 'individual' | 'all' | null;
   };
   url: '/clients';
 };
