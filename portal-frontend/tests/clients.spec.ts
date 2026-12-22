@@ -130,6 +130,9 @@ test('authenticated client list supports search, status filtering and empty stat
       },
     })
   })
+  await page.route('**/api/clients/metadata', async (route) =>
+    route.fulfill({ json: clientMetadata }),
+  )
   await page.goto('/clients')
   await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible()
   await expect(
@@ -486,6 +489,7 @@ test('archive failures are visible and actionable', async ({ page }) => {
             archived_at: null,
             created_at: null,
             updated_at: null,
+            permitted_actions: ['view', 'edit', 'archive'],
           },
         ],
         meta: { current_page: 1, last_page: 1, total: 1 },

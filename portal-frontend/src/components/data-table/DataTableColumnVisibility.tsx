@@ -7,25 +7,36 @@ export function DataTableColumnVisibility<TData extends RowData>({
 }: {
   table: Table<TData>
 }) {
+  const dataColumns = table
+    .getAllLeafColumns()
+    .filter((column) => column.id !== 'actions')
+  const visibleHideableColumns = table
+    .getVisibleLeafColumns()
+    .filter((column) => column.id !== 'actions')
   return (
     <label>
       Columns
       <Select
         aria-label="Visible columns"
-        value={table.getVisibleLeafColumns().map((column) => column.id).join(',')}
+        value={visibleHideableColumns.map((column) => column.id).join(',')}
         onChange={(event) => {
           const visible = new Set(event.target.value.split(','))
           table.getAllLeafColumns().forEach((column) => {
-            if (column.getCanHide()) column.toggleVisibility(visible.has(column.id))
+            if (column.getCanHide())
+              column.toggleVisibility(visible.has(column.id))
           })
         }}
       >
-        <option value={table.getAllLeafColumns().map((column) => column.id).join(',')}>
+        <option value={dataColumns.map((column) => column.id).join(',')}>
           All columns
         </option>
-        {table.getAllLeafColumns().filter((column) => column.getCanHide()).map((column) => (
-          <option key={column.id} value={column.id}>{column.id}</option>
-        ))}
+        {dataColumns
+          .filter((column) => column.getCanHide())
+          .map((column) => (
+            <option key={column.id} value={column.id}>
+              {column.id}
+            </option>
+          ))}
       </Select>
     </label>
   )

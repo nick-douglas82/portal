@@ -292,7 +292,7 @@ export function ClientListView() {
             table={table}
             emptyMessage={
               params.search
-                ? 'Try a different search.'
+                ? 'No clients found'
                 : 'Add your first client to get started.'
             }
             columns={columns}

@@ -25,32 +25,27 @@ const clientSorts = [
 ] satisfies readonly ClientSort[]
 
 function parseClientSearch(search: Record<string, unknown>): ClientSearch {
-  const status =
-    search.status === 'archived' || search.status === 'all'
-      ? search.status
-      : 'active'
-  const sort = clientSorts.includes(String(search.sort) as ClientSort)
-    ? (String(search.sort) as ClientSort)
-    : 'name'
-  return {
-    search: typeof search.search === 'string' ? search.search : '',
-    status,
-    page:
-      Number.isInteger(search.page) && Number(search.page) > 0
-        ? Number(search.page)
-        : 1,
-    pageSize:
-      Number.isInteger(search.pageSize) && Number(search.pageSize) > 0
-        ? Number(search.pageSize)
-        : 10,
-    type:
-      typeof search.type === 'string' &&
-      ['company', 'individual'].includes(search.type)
-        ? search.type
-        : '',
-    sort,
-    columns: typeof search.columns === 'string' ? search.columns : '',
-  }
+  const parsed: ClientSearch = {}
+  if (typeof search.search === 'string') parsed.search = search.search
+  if (
+    search.status === 'active' ||
+    search.status === 'archived' ||
+    search.status === 'all'
+  )
+    parsed.status = search.status
+  if (Number.isInteger(search.page) && Number(search.page) > 0)
+    parsed.page = Number(search.page)
+  if (Number.isInteger(search.pageSize) && Number(search.pageSize) > 0)
+    parsed.pageSize = Number(search.pageSize)
+  if (
+    typeof search.type === 'string' &&
+    ['company', 'individual'].includes(search.type)
+  )
+    parsed.type = search.type
+  if (clientSorts.includes(String(search.sort) as ClientSort))
+    parsed.sort = String(search.sort) as ClientSort
+  if (typeof search.columns === 'string') parsed.columns = search.columns
+  return parsed
 }
 
 export const Route = createFileRoute('/_authenticated/_application/clients/')({

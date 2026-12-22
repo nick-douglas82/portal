@@ -22,7 +22,7 @@ export function NewClientView() {
         submitLabel="Create client"
         onSubmit={async (input) => {
           await mutation.mutateAsync(input as StoreClientRequest)
-          await navigate({ to: '/clients' })
+          await navigate({ to: '/clients', search: {} })
         }}
         error={mutation.isError ? getApiError(mutation.error) : undefined}
         fieldErrors={getApiFieldErrors(mutation.error)}
