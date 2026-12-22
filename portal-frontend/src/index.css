@@ -318,6 +318,28 @@ label {
   font-weight: 700;
   text-decoration: none;
 }
+.client-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.client-avatar {
+  display: inline-grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 800;
+}
+.client-secondary {
+  display: block;
+  color: #64748b;
+  font-size: 13px;
+}
 .client-row p,
 .contact-row p {
   margin-top: 4px;
@@ -392,15 +414,7 @@ label {
 .table-actions {
   position: relative;
 }
-.table-actions summary {
-  cursor: pointer;
-  color: #2563eb;
-  font-weight: 700;
-}
 .table-actions-menu {
-  position: absolute;
-  right: 0;
-  z-index: 1;
   display: grid;
   gap: 4px;
   min-width: 130px;
@@ -409,6 +423,31 @@ label {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   box-shadow: 0 4px 12px rgb(15 23 42 / 12%);
+}
+.table-actions-trigger {
+  min-width: 40px;
+  padding: 8px;
+}
+.table-action-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  outline: none;
+}
+.table-action-item[data-highlighted] {
+  background: #f1f5f9;
+}
+.table-action-primary,
+.table-action-secondary,
+.table-action-ghost {
+  color: #2563eb;
+}
+.table-action-danger {
+  color: #b91c1c;
 }
 .detail-grid {
   display: grid;

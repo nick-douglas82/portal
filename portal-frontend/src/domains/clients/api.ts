@@ -2,7 +2,9 @@ import type {
   ClientContactResource,
   ClientResource,
   ClientsContactsIndexResponses,
+  ClientsIndexData,
   ClientsIndexResponses,
+  ClientsMetadataResponse,
   StoreClientContactRequest,
   StoreClientRequest,
   UpdateClientContactRequest,
@@ -11,14 +13,11 @@ import type {
 import { api } from '../../api/http'
 
 export type ClientStatus = 'active' | 'archived' | 'all'
-export type ClientSort = 'name' | '-name' | 'type' | '-type' | 'email' | '-email' | 'created_at' | '-created_at'
+type ClientListQuery = NonNullable<ClientsIndexData['query']>
+export type ClientSort = NonNullable<ClientListQuery['sort']>
 export type ClientPage = ClientsIndexResponses[200]
 export type ContactPage = ClientsContactsIndexResponses[200]
-export type ClientMetadata = {
-  columns: Array<{ id: string; label: string; format: import('../../components/data-table/types').CellFormat; sortable: boolean; visible: boolean; hideable: boolean }>
-  filters: Array<{ id: string; label: string; type: string; options: Array<{ value: string; label: string }> }>
-  actions: Array<{ id: string; label: string; icon: string; variant: 'primary' | 'secondary' | 'ghost' | 'danger' }>
-}
+export type ClientMetadata = ClientsMetadataResponse
 
 export async function listClients(params: {
   status: ClientStatus

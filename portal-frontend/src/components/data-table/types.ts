@@ -15,7 +15,8 @@ export type DataTableColumn<TData extends RowData> = ColumnDef<TData> & {
   meta?: { label?: string; format?: CellFormat; hideable?: boolean }
 }
 
-export type DataTableActionVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type DataTableActionVariant =
+  'primary' | 'secondary' | 'ghost' | 'danger'
 
 export type DataTableActionDefinition = {
   id: string
@@ -24,9 +25,9 @@ export type DataTableActionDefinition = {
   variant: DataTableActionVariant
 }
 
-export type DataTableActionRegistry = Record<
+export type DataTableActionRegistry<TData extends RowData> = Record<
   string,
-  (row: RowData) => void
+  (row: TData) => void
 >
 
 export type DataTableProps<TData extends RowData> = {
