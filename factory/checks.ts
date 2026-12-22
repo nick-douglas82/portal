@@ -3,8 +3,11 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { classifyPaths, isDevelopmentOnlyBackendChange, type Scope } from "./scope.ts";
-import { requireCondition } from "./workflow.ts";
+import { classifyPaths, isDevelopmentOnlyBackendChange } from "./scope.ts";
+
+function requireCondition(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
 
 function command(program: string, argumentsList: string[], directory: string, environment = process.env, logOutput = false): string {
   const result = spawnSync(program, argumentsList, { cwd: directory, env: environment, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
@@ -18,10 +21,6 @@ function changedPaths(directory: string, base: string, commit: string): string[]
   requireCondition(/^[a-f0-9]{40}$/.test(base) && /^[a-f0-9]{40}$/.test(commit), "Expected exact Git commit IDs.");
   const paths = command("git", ["diff", "--no-renames", "--name-only", "-z", base, commit], directory).split("\0").filter(Boolean);
   return paths;
-}
-
-export function changedScope(directory: string, base: string, commit: string): Scope {
-  return classifyPaths(changedPaths(directory, base, commit));
 }
 
 function fingerprint(directory: string): string {
@@ -61,7 +60,7 @@ export function validateEditorSettings(path: string): void {
 export function checkCommit(directory: string, base: string, commit: string): string {
   const paths = changedPaths(directory, base, commit);
   const changeScope = classifyPaths(paths);
-  const scope = paths.some(path => ["factory/checks.ts", "factory/scope.ts", ".github/workflows/portal-factory.yml"].includes(path)) ? "full-stack" : changeScope;
+  const scope = paths.some(path => (path.startsWith("factory/") && path !== "factory/README.md") || path.startsWith(".github/workflows/")) ? "full-stack" : changeScope;
   const developmentOnly = isDevelopmentOnlyBackendChange(paths);
   const temporary = mkdtempSync(join(tmpdir(), "portal-validation-"));
   const source = join(temporary, "source");
