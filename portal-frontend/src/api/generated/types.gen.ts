@@ -33,6 +33,14 @@ export type ClientResource = {
   created_at: string | null;
   updated_at: string | null;
   contacts?: Array<ClientContactResource>;
+  permitted_actions?: [
+    'view',
+    'restore'
+  ] | [
+    'view',
+    'edit',
+    'archive'
+  ];
 };
 
 /**
@@ -89,6 +97,138 @@ export type UserResource = {
   email_verified_at: string | null;
 };
 
+export type ClientsMetadataData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/clients/metadata';
+};
+
+export type ClientsMetadataErrors = {
+  /**
+   * Unauthenticated
+   */
+  401: {
+    /**
+     * Error overview.
+     */
+    message: string;
+  };
+};
+
+export type ClientsMetadataError = ClientsMetadataErrors[keyof ClientsMetadataErrors];
+
+export type ClientsMetadataResponses = {
+  200: {
+    columns: [
+      {
+        id: 'name';
+        label: 'Name';
+        format: 'text';
+        sortable: boolean;
+        visible: boolean;
+        hideable: boolean;
+      },
+      {
+        id: 'type';
+        label: 'Type';
+        format: 'badge';
+        sortable: boolean;
+        visible: boolean;
+        hideable: boolean;
+      },
+      {
+        id: 'email';
+        label: 'Email';
+        format: 'link';
+        sortable: boolean;
+        visible: boolean;
+        hideable: boolean;
+      },
+      {
+        id: 'phone';
+        label: 'Phone';
+        format: 'text';
+        sortable: boolean;
+        visible: boolean;
+        hideable: boolean;
+      },
+      {
+        id: 'created_at';
+        label: 'Created';
+        format: 'date';
+        sortable: boolean;
+        visible: boolean;
+        hideable: boolean;
+      }
+    ];
+    filters: [
+      {
+        id: 'status';
+        label: 'Status';
+        type: 'select';
+        options: [
+          {
+            value: 'active';
+            label: 'Active';
+          },
+          {
+            value: 'archived';
+            label: 'Archived';
+          },
+          {
+            value: 'all';
+            label: 'All clients';
+          }
+        ];
+      },
+      {
+        id: 'type';
+        label: 'Type';
+        type: 'select';
+        options: [
+          {
+            value: 'company';
+            label: 'Company';
+          },
+          {
+            value: 'individual';
+            label: 'Individual';
+          }
+        ];
+      }
+    ];
+    actions: [
+      {
+        id: 'view';
+        label: 'View';
+        icon: 'eye';
+        variant: 'ghost';
+      },
+      {
+        id: 'edit';
+        label: 'Edit';
+        icon: 'pencil';
+        variant: 'ghost';
+      },
+      {
+        id: 'archive';
+        label: 'Archive';
+        icon: 'archive';
+        variant: 'danger';
+      },
+      {
+        id: 'restore';
+        label: 'Restore';
+        icon: 'archive-restore';
+        variant: 'secondary';
+      }
+    ];
+  };
+};
+
+export type ClientsMetadataResponse = ClientsMetadataResponses[keyof ClientsMetadataResponses];
+
 export type ClientsIndexData = {
   body?: never;
   path?: never;
@@ -97,6 +237,8 @@ export type ClientsIndexData = {
     status?: 'active' | 'archived' | 'all' | null;
     page?: number | null;
     per_page?: number | null;
+    sort?: 'name' | '-name' | 'type' | '-type' | 'email' | '-email' | 'created_at' | '-created_at' | null;
+    'filter[type]'?: 'company' | 'individual' | null;
   };
   url: '/clients';
 };

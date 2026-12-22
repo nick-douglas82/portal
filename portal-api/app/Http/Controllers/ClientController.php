@@ -15,6 +15,36 @@ use Illuminate\Validation\ValidationException;
 
 class ClientController extends Controller
 {
+    public function metadata(): JsonResponse
+    {
+        return response()->json([
+            'columns' => [
+                ['id' => 'name', 'label' => 'Name', 'format' => 'text', 'sortable' => true, 'visible' => true, 'hideable' => false],
+                ['id' => 'type', 'label' => 'Type', 'format' => 'badge', 'sortable' => true, 'visible' => true, 'hideable' => true],
+                ['id' => 'email', 'label' => 'Email', 'format' => 'link', 'sortable' => true, 'visible' => true, 'hideable' => true],
+                ['id' => 'phone', 'label' => 'Phone', 'format' => 'text', 'sortable' => false, 'visible' => true, 'hideable' => true],
+                ['id' => 'created_at', 'label' => 'Created', 'format' => 'date', 'sortable' => true, 'visible' => false, 'hideable' => true],
+            ],
+            'filters' => [
+                ['id' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => [
+                    ['value' => 'active', 'label' => 'Active'],
+                    ['value' => 'archived', 'label' => 'Archived'],
+                    ['value' => 'all', 'label' => 'All clients'],
+                ]],
+                ['id' => 'type', 'label' => 'Type', 'type' => 'select', 'options' => [
+                    ['value' => 'company', 'label' => 'Company'],
+                    ['value' => 'individual', 'label' => 'Individual'],
+                ]],
+            ],
+            'actions' => [
+                ['id' => 'view', 'label' => 'View', 'icon' => 'eye', 'variant' => 'ghost'],
+                ['id' => 'edit', 'label' => 'Edit', 'icon' => 'pencil', 'variant' => 'ghost'],
+                ['id' => 'archive', 'label' => 'Archive', 'icon' => 'archive', 'variant' => 'danger'],
+                ['id' => 'restore', 'label' => 'Restore', 'icon' => 'archive-restore', 'variant' => 'secondary'],
+            ],
+        ]);
+    }
+
     public function index(ListClientRequest $request): AnonymousResourceCollection
     {
         $query = Client::query()
@@ -40,8 +70,19 @@ class ClientController extends Controller
             });
         }
 
+        $type = $request->validated('filter.type');
+        if ($type !== null) {
+            $query->where('type', $type);
+        }
+
+        $sort = $request->validated('sort', 'name');
+        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
+        $sortField = ltrim($sort, '-');
+
         return ClientResource::collection(
-            $query->orderBy('name_key')->orderBy('id')->paginate($request->validated('per_page', 25))
+            $query->orderBy($sortField === 'name' ? 'name_key' : $sortField, $direction)
+                ->orderBy('id')
+                ->paginate($request->validated('per_page', 25))
         );
     }
 

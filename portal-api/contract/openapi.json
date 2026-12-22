@@ -10,6 +10,480 @@
         }
     ],
     "paths": {
+        "/clients/metadata": {
+            "get": {
+                "operationId": "clients.metadata",
+                "tags": [
+                    "Client"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "columns": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "name"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Name"
+                                                        },
+                                                        "format": {
+                                                            "type": "string",
+                                                            "const": "text"
+                                                        },
+                                                        "sortable": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "visible": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "hideable": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "format",
+                                                        "sortable",
+                                                        "visible",
+                                                        "hideable"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "type"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Type"
+                                                        },
+                                                        "format": {
+                                                            "type": "string",
+                                                            "const": "badge"
+                                                        },
+                                                        "sortable": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "visible": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "hideable": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "format",
+                                                        "sortable",
+                                                        "visible",
+                                                        "hideable"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "email"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Email"
+                                                        },
+                                                        "format": {
+                                                            "type": "string",
+                                                            "const": "link"
+                                                        },
+                                                        "sortable": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "visible": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "hideable": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "format",
+                                                        "sortable",
+                                                        "visible",
+                                                        "hideable"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "phone"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Phone"
+                                                        },
+                                                        "format": {
+                                                            "type": "string",
+                                                            "const": "text"
+                                                        },
+                                                        "sortable": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "visible": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "hideable": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "format",
+                                                        "sortable",
+                                                        "visible",
+                                                        "hideable"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "created_at"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Created"
+                                                        },
+                                                        "format": {
+                                                            "type": "string",
+                                                            "const": "date"
+                                                        },
+                                                        "sortable": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "visible": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "hideable": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "format",
+                                                        "sortable",
+                                                        "visible",
+                                                        "hideable"
+                                                    ]
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "filters": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "status"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Status"
+                                                        },
+                                                        "type": {
+                                                            "type": "string",
+                                                            "const": "select"
+                                                        },
+                                                        "options": {
+                                                            "type": "array",
+                                                            "prefixItems": [
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "value": {
+                                                                            "type": "string",
+                                                                            "const": "active"
+                                                                        },
+                                                                        "label": {
+                                                                            "type": "string",
+                                                                            "const": "Active"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "value",
+                                                                        "label"
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "value": {
+                                                                            "type": "string",
+                                                                            "const": "archived"
+                                                                        },
+                                                                        "label": {
+                                                                            "type": "string",
+                                                                            "const": "Archived"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "value",
+                                                                        "label"
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "value": {
+                                                                            "type": "string",
+                                                                            "const": "all"
+                                                                        },
+                                                                        "label": {
+                                                                            "type": "string",
+                                                                            "const": "All clients"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "value",
+                                                                        "label"
+                                                                    ]
+                                                                }
+                                                            ],
+                                                            "minItems": 3,
+                                                            "maxItems": 3
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "type",
+                                                        "options"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "type"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Type"
+                                                        },
+                                                        "type": {
+                                                            "type": "string",
+                                                            "const": "select"
+                                                        },
+                                                        "options": {
+                                                            "type": "array",
+                                                            "prefixItems": [
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "value": {
+                                                                            "type": "string",
+                                                                            "const": "company"
+                                                                        },
+                                                                        "label": {
+                                                                            "type": "string",
+                                                                            "const": "Company"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "value",
+                                                                        "label"
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "value": {
+                                                                            "type": "string",
+                                                                            "const": "individual"
+                                                                        },
+                                                                        "label": {
+                                                                            "type": "string",
+                                                                            "const": "Individual"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "value",
+                                                                        "label"
+                                                                    ]
+                                                                }
+                                                            ],
+                                                            "minItems": 2,
+                                                            "maxItems": 2
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "type",
+                                                        "options"
+                                                    ]
+                                                }
+                                            ],
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                        },
+                                        "actions": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "view"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "View"
+                                                        },
+                                                        "icon": {
+                                                            "type": "string",
+                                                            "const": "eye"
+                                                        },
+                                                        "variant": {
+                                                            "type": "string",
+                                                            "const": "ghost"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "icon",
+                                                        "variant"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "edit"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Edit"
+                                                        },
+                                                        "icon": {
+                                                            "type": "string",
+                                                            "const": "pencil"
+                                                        },
+                                                        "variant": {
+                                                            "type": "string",
+                                                            "const": "ghost"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "icon",
+                                                        "variant"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "archive"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Archive"
+                                                        },
+                                                        "icon": {
+                                                            "type": "string",
+                                                            "const": "archive"
+                                                        },
+                                                        "variant": {
+                                                            "type": "string",
+                                                            "const": "danger"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "icon",
+                                                        "variant"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "const": "restore"
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "const": "Restore"
+                                                        },
+                                                        "icon": {
+                                                            "type": "string",
+                                                            "const": "archive-restore"
+                                                        },
+                                                        "variant": {
+                                                            "type": "string",
+                                                            "const": "secondary"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "label",
+                                                        "icon",
+                                                        "variant"
+                                                    ]
+                                                }
+                                            ],
+                                            "minItems": 4,
+                                            "maxItems": 4
+                                        }
+                                    },
+                                    "required": [
+                                        "columns",
+                                        "filters",
+                                        "actions"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/clients": {
             "get": {
                 "operationId": "clients.index",
@@ -64,6 +538,42 @@
                             ],
                             "minimum": 1,
                             "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "name",
+                                "-name",
+                                "type",
+                                "-type",
+                                "email",
+                                "-email",
+                                "created_at",
+                                "-created_at",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "filter[type]",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "company",
+                                "individual",
+                                null
+                            ]
                         }
                     }
                 ],
@@ -1327,6 +1837,44 @@
                         "items": {
                             "$ref": "#/components/schemas/ClientContactResource"
                         }
+                    },
+                    "permitted_actions": {
+                        "anyOf": [
+                            {
+                                "type": "array",
+                                "prefixItems": [
+                                    {
+                                        "type": "string",
+                                        "const": "view"
+                                    },
+                                    {
+                                        "type": "string",
+                                        "const": "restore"
+                                    }
+                                ],
+                                "minItems": 2,
+                                "maxItems": 2
+                            },
+                            {
+                                "type": "array",
+                                "prefixItems": [
+                                    {
+                                        "type": "string",
+                                        "const": "view"
+                                    },
+                                    {
+                                        "type": "string",
+                                        "const": "edit"
+                                    },
+                                    {
+                                        "type": "string",
+                                        "const": "archive"
+                                    }
+                                ],
+                                "minItems": 3,
+                                "maxItems": 3
+                            }
+                        ]
                     }
                 },
                 "required": [

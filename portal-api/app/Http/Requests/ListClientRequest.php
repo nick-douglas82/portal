@@ -17,6 +17,10 @@ class ListClientRequest extends FormRequest
         if ($this->has('search')) {
             $this->merge(['search' => trim((string) $this->input('search'))]);
         }
+
+        if ($this->has('sort')) {
+            $this->merge(['sort' => trim((string) $this->input('sort'))]);
+        }
     }
 
     /**
@@ -29,6 +33,9 @@ class ListClientRequest extends FormRequest
             'status' => ['nullable', 'in:active,archived,all'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
+            'sort' => ['nullable', 'string', 'in:name,-name,type,-type,email,-email,created_at,-created_at'],
+            'filter' => ['nullable', 'array'],
+            'filter.type' => ['nullable', 'in:company,individual'],
         ];
     }
 }

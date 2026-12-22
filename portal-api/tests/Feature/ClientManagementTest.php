@@ -89,6 +89,43 @@ class ClientManagementTest extends TestCase
             ->assertOk()->assertJsonPath('data.0.name', 'Gamma');
     }
 
+    public function test_client_metadata_is_authenticated_and_does_not_conflict_with_show_route(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/clients/metadata')
+            ->assertOk()
+            ->assertJsonPath('columns.0.id', 'name')
+            ->assertJsonPath('filters.1.options.0.value', 'company');
+    }
+
+    public function test_client_list_allows_only_declared_filters_and_sorts_and_returns_actions(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        Client::factory()->for($user)->create(['name' => 'Zulu', 'name_key' => 'zulu', 'type' => 'company']);
+        Client::factory()->for($user)->create(['name' => 'Alpha', 'name_key' => 'alpha', 'type' => 'individual']);
+
+        $this->getJson('/api/clients?filter[type]=company&sort=-name')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Zulu')
+            ->assertJsonPath('data.0.permitted_actions.0', 'view');
+        $this->getJson('/api/clients?filter[type]=unknown')->assertUnprocessable();
+        $this->getJson('/api/clients?sort=notes')->assertUnprocessable();
+    }
+
+    public function test_client_search_matches_contact_email(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $client = Client::factory()->for($user)->create();
+        $client->contacts()->create(['name' => 'Contact', 'email' => 'unique-contact@example.test']);
+
+        $this->getJson('/api/clients?search=unique-contact@example.test')
+            ->assertOk()->assertJsonPath('data.0.id', $client->id);
+    }
+
     public function test_contacts_are_nested_and_archived_clients_disable_contact_crud(): void
     {
         $user = User::factory()->create();
