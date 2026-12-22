@@ -35,9 +35,11 @@ type ClientColumnId = ClientsMetadataResponse['columns'][number]['id']
 function ClientActions({
   row,
   actions,
+  onMutationSuccess,
 }: {
   row: ClientRow
   actions: readonly DataTableActionDefinition[]
+  onMutationSuccess: (actionId: ClientActionId) => void
 }) {
   const navigate = useNavigate()
   const archive = useArchiveClientMutation(row.id)
@@ -53,8 +55,14 @@ function ClientActions({
         to: '/clients/$clientId/edit',
         params: { clientId: String(value.id) },
       }),
-    archive: () => archive.mutate(),
-    restore: () => restore.mutate(),
+    archive: () =>
+      archive.mutate(undefined, {
+        onSuccess: () => onMutationSuccess('archive'),
+      }),
+    restore: () =>
+      restore.mutate(undefined, {
+        onSuccess: () => onMutationSuccess('restore'),
+      }),
   }
   return <DataTableActions row={row} actions={actions} registry={registry} />
 }
@@ -95,6 +103,13 @@ export function ClientListView() {
           : {}),
       },
     })
+  const handleMutationSuccess = (actionId: ClientActionId) => {
+    const removesCurrentRow =
+      (actionId === 'archive' && params.status === 'active') ||
+      (actionId === 'restore' && params.status === 'archived')
+    if (removesCurrentRow && params.page > 1 && query.data?.data.length === 1)
+      updateSearch({ page: params.page - 1 })
+  }
   const columns = useMemo<ColumnDef<ClientRow>[]>(() => {
     const clientColumnOverrides: Record<
       ClientColumnId,
@@ -171,6 +186,7 @@ export function ClientListView() {
       <ClientActions
         row={row.original}
         actions={metadata.data?.actions ?? []}
+        onMutationSuccess={handleMutationSuccess}
       />
     ),
   }

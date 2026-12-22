@@ -1,5 +1,91 @@
 import { expect, test } from '@playwright/test'
 
+const clientMetadata = {
+  columns: [
+    {
+      id: 'name',
+      label: 'Name',
+      format: 'text',
+      sortable: true,
+      visible: true,
+      hideable: false,
+    },
+    {
+      id: 'type',
+      label: 'Type',
+      format: 'badge',
+      sortable: true,
+      visible: true,
+      hideable: true,
+    },
+    {
+      id: 'email',
+      label: 'Email',
+      format: 'link',
+      sortable: true,
+      visible: true,
+      hideable: true,
+    },
+    {
+      id: 'phone',
+      label: 'Phone',
+      format: 'text',
+      sortable: false,
+      visible: true,
+      hideable: true,
+    },
+    {
+      id: 'created_at',
+      label: 'Created',
+      format: 'date',
+      sortable: true,
+      visible: false,
+      hideable: true,
+    },
+  ],
+  filters: [],
+  actions: [
+    { id: 'view', label: 'View', icon: 'eye', variant: 'ghost' },
+    { id: 'edit', label: 'Edit', icon: 'pencil', variant: 'ghost' },
+    { id: 'archive', label: 'Archive', icon: 'archive', variant: 'danger' },
+    {
+      id: 'restore',
+      label: 'Restore',
+      icon: 'archive-restore',
+      variant: 'secondary',
+    },
+  ],
+}
+
+const authenticatedUser = {
+  data: { id: 1, name: 'Taylor', email: 'taylor@example.com' },
+}
+
+function clientRecord(
+  overrides: Partial<{
+    id: number
+    name: string
+    email: string | null
+    permitted_actions: string[]
+    archived_at: string | null
+  }> = {},
+) {
+  return {
+    id: 1,
+    type: 'company',
+    name: 'Acme',
+    email: 'hello@acme.test',
+    phone: null,
+    website: null,
+    notes: null,
+    archived_at: null,
+    created_at: null,
+    updated_at: null,
+    permitted_actions: ['view', 'edit', 'archive'],
+    ...overrides,
+  }
+}
+
 test('authenticated client list supports search, status filtering and empty state', async ({
   page,
 }) => {
@@ -11,6 +97,8 @@ test('authenticated client list supports search, status filtering and empty stat
   )
   await page.route('**/api/clients**', async (route) => {
     const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/metadata'))
+      return route.fulfill({ json: clientMetadata })
     requestedStatus = url.searchParams.get('status') ?? ''
     if (url.searchParams.get('search') === 'missing')
       return route.fulfill({
@@ -34,6 +122,7 @@ test('authenticated client list supports search, status filtering and empty stat
             archived_at: null,
             created_at: null,
             updated_at: null,
+            permitted_actions: ['view', 'edit', 'archive'],
           },
         ],
         meta: { current_page: 1, last_page: 1, total: 1 },
@@ -43,13 +132,169 @@ test('authenticated client list supports search, status filtering and empty stat
   })
   await page.goto('/clients')
   await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Acme' })).toBeVisible()
-  await page.getByLabel('Client status').selectOption('archived')
+  await expect(
+    page.getByRole('link', { name: 'Acme', exact: true }),
+  ).toBeVisible()
+  await page.getByLabel('Status').selectOption('archived')
   await expect.poll(() => requestedStatus).toBe('archived')
   await page.getByLabel('Search clients').fill('missing')
   await expect(
     page.getByRole('heading', { name: 'No clients found' }),
   ).toBeVisible()
+})
+
+test('client list uses metadata, server-side params, and restores URL state', async ({
+  page,
+}) => {
+  const recordRequests: URL[] = []
+  let metadataRequests = 0
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({ json: authenticatedUser }),
+  )
+  await page.route('**/api/clients/metadata', async (route) => {
+    metadataRequests += 1
+    await route.fulfill({ json: clientMetadata })
+  })
+  await page.route('**/api/clients**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/metadata')) {
+      metadataRequests += 1
+      return route.fulfill({ json: clientMetadata })
+    }
+    recordRequests.push(url)
+    await route.fulfill({
+      json: {
+        data: [clientRecord()],
+        meta: { current_page: 2, last_page: 3, total: 3 },
+        links: {},
+      },
+    })
+  })
+
+  await page.goto(
+    '/clients?status=archived&search=acme&page=2&pageSize=1&type=company&sort=-name&columns=name,email',
+  )
+  const typeFilter = page.locator('.toolbar label').nth(2).locator('select')
+  await expect(
+    page.getByRole('link', { name: 'Acme', exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('.client-avatar')).toHaveText('A')
+  await expect(
+    page.getByRole('link', { name: 'hello@acme.test', exact: true }),
+  ).toBeVisible()
+  await expect.poll(() => metadataRequests).toBe(1)
+  await expect.poll(() => recordRequests.length).toBeGreaterThan(0)
+  const initialRequest = recordRequests.at(-1)
+  expect(initialRequest?.searchParams.get('status')).toBe('archived')
+  expect(initialRequest?.searchParams.get('search')).toBe('acme')
+  expect(initialRequest?.searchParams.get('page')).toBe('2')
+  expect(initialRequest?.searchParams.get('per_page')).toBe('1')
+  expect(initialRequest?.searchParams.get('filter[type]')).toBe('company')
+  expect(initialRequest?.searchParams.get('sort')).toBe('-name')
+  await expect(page.getByLabel('Status')).toHaveValue('archived')
+  await expect(typeFilter).toHaveValue('company')
+  await expect(page.getByLabel('Sort by')).toHaveValue('-name')
+  await expect(page.getByLabel('Search clients')).toHaveValue('acme')
+
+  await page.getByLabel('Status').selectOption('active')
+  await typeFilter.selectOption('individual')
+  await page.getByLabel('Sort by').selectOption('-email')
+  await page.getByLabel('Search clients').fill('updated')
+  await expect(page).toHaveURL(
+    /status=active.*search=updated.*page=1.*type=individual.*sort=-email.*columns=name%2Cemail/,
+  )
+  await expect(page.getByRole('columnheader', { name: 'Email' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Type' })).toHaveCount(0)
+
+  await page.reload()
+  await expect(page.getByLabel('Status')).toHaveValue('active')
+  await expect(typeFilter).toHaveValue('individual')
+  await expect(page.getByLabel('Sort by')).toHaveValue('-email')
+  await expect(page.getByLabel('Search clients')).toHaveValue('updated')
+  await expect(page.getByLabel('Visible columns')).toHaveValue('name,email')
+  await expect
+    .poll(() => recordRequests.at(-1)?.searchParams.get('sort'))
+    .toBe('-email')
+})
+
+test('client list only shows permitted actions in its dropdown', async ({
+  page,
+}) => {
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({ json: authenticatedUser }),
+  )
+  await page.route('**/api/clients/metadata', async (route) =>
+    route.fulfill({ json: clientMetadata }),
+  )
+  await page.route('**/api/clients**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/metadata'))
+      return route.fulfill({ json: clientMetadata })
+    return route.fulfill({
+      json: {
+        data: [clientRecord({ permitted_actions: ['view', 'archive'] })],
+        meta: { current_page: 1, last_page: 1, total: 1 },
+        links: {},
+      },
+    })
+  })
+
+  await page.goto('/clients')
+  await page.getByRole('button', { name: 'Open actions' }).click()
+  await expect(page.getByRole('menuitem', { name: 'View' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Archive' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: 'Restore' })).toHaveCount(0)
+})
+
+test('archiving the final client on a later page returns to the preceding page', async ({
+  page,
+}) => {
+  let archived = false
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({ json: authenticatedUser }),
+  )
+  await page.route('**/api/clients/metadata', async (route) =>
+    route.fulfill({ json: clientMetadata }),
+  )
+  await page.route('**/api/clients**', async (route) => {
+    const requestUrl = new URL(route.request().url())
+    if (requestUrl.pathname.endsWith('/metadata'))
+      return route.fulfill({ json: clientMetadata })
+    if (route.request().method() === 'DELETE') {
+      archived = true
+      return route.fulfill({ status: 204 })
+    }
+    const url = new URL(route.request().url())
+    const pageNumber = url.searchParams.get('page')
+    const records =
+      archived && pageNumber === '2'
+        ? []
+        : [
+            clientRecord({
+              id: pageNumber === '2' ? 2 : 1,
+              name: pageNumber === '2' ? 'Second Client' : 'First Client',
+            }),
+          ]
+    await route.fulfill({
+      json: {
+        data: records,
+        meta: {
+          current_page: Number(pageNumber ?? 1),
+          last_page: archived ? 1 : 2,
+          total: archived ? 1 : 2,
+        },
+        links: {},
+      },
+    })
+  })
+
+  await page.goto('/clients?page=2&pageSize=1')
+  await expect(page.getByRole('link', { name: 'Second Client' })).toBeVisible()
+  await page.getByRole('button', { name: 'Open actions' }).click()
+  await page.getByRole('menuitem', { name: 'Archive' }).click()
+  await expect(page).toHaveURL(/page=1/)
+  await expect(page.getByRole('link', { name: 'First Client' })).toBeVisible()
 })
 
 test('client form shows required validation without sending a request', async ({
@@ -195,6 +440,7 @@ test('creating a client sends the typed payload', async ({ page }) => {
             archived_at: null,
             created_at: null,
             updated_at: null,
+            permitted_actions: ['view', 'edit', 'archive'],
           },
         },
       })
@@ -221,6 +467,9 @@ test('archive failures are visible and actionable', async ({ page }) => {
     }),
   )
   await page.route('**/api/clients**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/metadata'))
+      return route.fulfill({ json: clientMetadata })
     if (route.request().method() === 'DELETE')
       return route.fulfill({ status: 500, json: { message: 'Server error' } })
     return route.fulfill({
@@ -245,7 +494,8 @@ test('archive failures are visible and actionable', async ({ page }) => {
     })
   })
   await page.goto('/clients')
-  await page.getByRole('button', { name: 'Archive' }).click()
+  await page.getByRole('button', { name: 'Open actions' }).click()
+  await page.getByRole('menuitem', { name: 'Archive' }).click()
   await expect(
     page.getByText('Unable to archive this client. Please try again.'),
   ).toBeVisible()
@@ -259,6 +509,9 @@ test('archive and restore succeed from the client list', async ({ page }) => {
   )
   let archived = false
   await page.route('**/api/clients**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/metadata'))
+      return route.fulfill({ json: clientMetadata })
     if (route.request().method() === 'DELETE') {
       archived = true
       return route.fulfill({ status: 204 })
@@ -284,6 +537,9 @@ test('archive and restore succeed from the client list', async ({ page }) => {
             name: 'Acme',
             email: null,
             archived_at: archived ? '2026-01-01T00:00:00Z' : null,
+            permitted_actions: archived
+              ? ['view', 'restore']
+              : ['view', 'archive'],
           },
         ],
         meta: { current_page: 1, last_page: 1, total: 1 },
@@ -292,10 +548,13 @@ test('archive and restore succeed from the client list', async ({ page }) => {
     })
   })
   await page.goto('/clients')
-  await page.getByRole('button', { name: 'Archive' }).click()
-  await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible()
-  await page.getByRole('button', { name: 'Restore' }).click()
-  await expect(page.getByRole('button', { name: 'Archive' })).toBeVisible()
+  await page.getByRole('button', { name: 'Open actions' }).click()
+  await page.getByRole('menuitem', { name: 'Archive' }).click()
+  await page.getByRole('button', { name: 'Open actions' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Restore' })).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Restore' }).click()
+  await page.getByRole('button', { name: 'Open actions' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Archive' })).toBeVisible()
 })
 
 test('active client supports contact create, edit, and delete', async ({
