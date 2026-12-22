@@ -30,10 +30,24 @@ export type ClientResource = {
   website: string | null;
   notes: string | null;
   archived_at: string | null;
+  status: 'archived' | 'active';
   created_at: string | null;
   updated_at: string | null;
   contacts?: Array<ClientContactResource>;
+  permitted_actions?: [
+    'view',
+    'restore'
+  ] | [
+    'view',
+    'edit',
+    'archive'
+  ];
 };
+
+/**
+ * ClientSort
+ */
+export type ClientSort = 'name' | '-name' | 'type' | '-type' | 'email' | '-email' | 'created_at' | '-created_at';
 
 /**
  * StoreClientContactRequest
@@ -89,6 +103,191 @@ export type UserResource = {
   email_verified_at: string | null;
 };
 
+export type ClientsMetadataData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/clients/metadata';
+};
+
+export type ClientsMetadataErrors = {
+  /**
+   * Unauthenticated
+   */
+  401: {
+    /**
+     * Error overview.
+     */
+    message: string;
+  };
+};
+
+export type ClientsMetadataError = ClientsMetadataErrors[keyof ClientsMetadataErrors];
+
+export type ClientsMetadataResponses = {
+  200: {
+    search: {
+      parameter: 'search';
+      label: 'Search clients';
+      placeholder: 'Name, email, or contact';
+    };
+    page_sizes: [
+      10,
+      25,
+      50,
+      100
+    ];
+    page_size: {
+      default: 10;
+      min: 1;
+      max: 100;
+    };
+    columns: [
+      {
+        id: 'name';
+        label: 'Name';
+        order: 1;
+        format: 'text';
+        sortable: boolean;
+        sort_labels: {
+          asc: 'Name (A–Z)';
+          desc: 'Name (Z–A)';
+        };
+        default_visible: boolean;
+        hideable: boolean;
+      },
+      {
+        id: 'type';
+        label: 'Type';
+        order: 2;
+        format: 'badge';
+        sortable: boolean;
+        sort_labels: {
+          asc: 'Type (A–Z)';
+          desc: 'Type (Z–A)';
+        };
+        default_visible: boolean;
+        hideable: boolean;
+      },
+      {
+        id: 'email';
+        label: 'Email';
+        order: 3;
+        format: 'link';
+        link_type: 'email';
+        sortable: boolean;
+        sort_labels: {
+          asc: 'Email (A–Z)';
+          desc: 'Email (Z–A)';
+        };
+        default_visible: boolean;
+        hideable: boolean;
+      },
+      {
+        id: 'phone';
+        label: 'Phone';
+        order: 4;
+        format: 'text';
+        sortable: boolean;
+        default_visible: boolean;
+        hideable: boolean;
+      },
+      {
+        id: 'status';
+        label: 'Status';
+        order: 5;
+        format: 'badge';
+        sortable: boolean;
+        default_visible: boolean;
+        hideable: boolean;
+      },
+      {
+        id: 'created_at';
+        label: 'Created';
+        order: 6;
+        format: 'date';
+        sortable: boolean;
+        sort_labels: {
+          asc: 'Created (oldest)';
+          desc: 'Created (newest)';
+        };
+        default_visible: boolean;
+        hideable: boolean;
+      }
+    ];
+    filters: [
+      {
+        id: 'status';
+        parameter: 'status';
+        label: 'Status';
+        type: 'select';
+        options: [
+          {
+            value: 'active';
+            label: 'Active';
+          },
+          {
+            value: 'archived';
+            label: 'Archived';
+          },
+          {
+            value: 'all';
+            label: 'All clients';
+          }
+        ];
+      },
+      {
+        id: 'type';
+        parameter: 'filter[type]';
+        label: 'Type';
+        type: 'select';
+        options: [
+          {
+            value: 'all';
+            label: 'All types';
+          },
+          {
+            value: 'company';
+            label: 'Company';
+          },
+          {
+            value: 'individual';
+            label: 'Individual';
+          }
+        ];
+      }
+    ];
+    actions: [
+      {
+        id: 'view';
+        label: 'View';
+        icon: 'eye';
+        variant: 'ghost';
+      },
+      {
+        id: 'edit';
+        label: 'Edit';
+        icon: 'pencil';
+        variant: 'ghost';
+      },
+      {
+        id: 'archive';
+        label: 'Archive';
+        icon: 'archive';
+        variant: 'danger';
+      },
+      {
+        id: 'restore';
+        label: 'Restore';
+        icon: 'archive-restore';
+        variant: 'secondary';
+      }
+    ];
+  };
+};
+
+export type ClientsMetadataResponse = ClientsMetadataResponses[keyof ClientsMetadataResponses];
+
 export type ClientsIndexData = {
   body?: never;
   path?: never;
@@ -97,6 +296,8 @@ export type ClientsIndexData = {
     status?: 'active' | 'archived' | 'all' | null;
     page?: number | null;
     per_page?: number | null;
+    sort?: ClientSort | null;
+    'filter[type]'?: 'company' | 'individual' | 'all' | null;
   };
   url: '/clients';
 };
@@ -144,9 +345,7 @@ export type ClientsIndexResponses = {
    * Paginated set of `ClientResource`
    */
   200: {
-    data: Array<ClientResource & {
-      [key: string]: unknown;
-    }>;
+    data: Array<ClientResource>;
     links: {
       first: string | null;
       last: string | null;

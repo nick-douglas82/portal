@@ -3,6 +3,7 @@ import type {
   ClientResource,
   ClientsContactsIndexResponses,
   ClientsIndexResponses,
+  ClientsMetadataResponse,
   StoreClientContactRequest,
   StoreClientRequest,
   UpdateClientContactRequest,
@@ -11,22 +12,47 @@ import type {
 import { api } from '../../api/http'
 
 export type ClientStatus = 'active' | 'archived' | 'all'
+export type ClientSort =
+  | 'name'
+  | '-name'
+  | 'type'
+  | '-type'
+  | 'email'
+  | '-email'
+  | 'created_at'
+  | '-created_at'
 export type ClientPage = ClientsIndexResponses[200]
 export type ContactPage = ClientsContactsIndexResponses[200]
+export type ClientMetadata = ClientsMetadataResponse
 
 export async function listClients(params: {
   status: ClientStatus
   search: string
   page: number
+  pageSize: number
+  filters: Record<string, string>
+  sort: ClientSort
 }): Promise<ClientPage> {
   const response = await api.get<ClientPage>('/api/clients', {
     params: {
       status: params.status,
       search: params.search || undefined,
       page: params.page,
-      per_page: 10,
+      per_page: params.pageSize,
+      sort: params.sort,
+      ...Object.fromEntries(
+        Object.entries(params.filters).map(([key, value]) => [
+          key,
+          value || undefined,
+        ]),
+      ),
     },
   })
+  return response.data
+}
+
+export async function getClientMetadata(): Promise<ClientMetadata> {
+  const response = await api.get<ClientMetadata>('/api/clients/metadata')
   return response.data
 }
 

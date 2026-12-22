@@ -21,9 +21,14 @@ class ClientResource extends JsonResource
             'website' => $this->website,
             'notes' => $this->notes,
             'archived_at' => $this->deleted_at,
+            'status' => $this->trashed() ? 'archived' : 'active',
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'contacts' => ClientContactResource::collection($this->whenLoaded('contacts')),
+            'permitted_actions' => $this->when(
+                $request->routeIs('clients.index'),
+                $this->trashed() ? ['view', 'restore'] : ['view', 'edit', 'archive']
+            ),
         ];
     }
 }
