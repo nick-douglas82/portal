@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -8,7 +8,7 @@ import {
   requirePassingEvidence, resetApproval, specify, type Evidence, type Job,
 } from "./workflow.ts";
 import { JobStore } from "./store.ts";
-import { approvalText, findApproval, owner, specificationRevision, verifyGithubAccess, verifyPullRequest, type IssueComment, type PullRequest } from "./github.ts";
+import { approvalText, findApproval, owner, reconcileMergedPullRequest, specificationRevision, verifyGithubAccess, verifyPullRequest, type IssueComment, type PullRequest } from "./github.ts";
 
 const now = "2026-01-01T12:00:00.000Z";
 const revision = "a".repeat(64);
@@ -186,6 +186,24 @@ describe("GitHub boundary data", () => {
     expect(specificationRevision(issue)).not.toBe(specificationRevision({ ...issue, body: "Changed" }));
     expect(specificationRevision(issue)).not.toBe(specificationRevision({ ...issue, title: "Changed" }));
   });
+  test("live reconciliation accepts only a verified merge of the exact ready commit", () => {
+    const draft = attachPullRequest(reviewed(), 4, commit);
+    const ready = markReady(draft, commit, true);
+    const merged: PullRequest = {
+      number: 4, state: "MERGED", headRefName: worktree.branch, headRefOid: commit,
+      baseRefName: "main", isCrossRepository: false, isDraft: false, mergedBy: { login: owner }, url: "https://github.com/example",
+    };
+    expect(reconcileMergedPullRequest(ready, merged).stage).toBe("completed");
+    expect(reconcileMergedPullRequest({ ...ready, paused: true }, merged).paused).toBe(false);
+    expect(() => reconcileMergedPullRequest(draft, merged)).toThrow();
+    expect(() => reconcileMergedPullRequest(ready, { ...merged, state: "OPEN" })).toThrow();
+    expect(() => reconcileMergedPullRequest(ready, { ...merged, state: "CLOSED" })).toThrow();
+    expect(() => reconcileMergedPullRequest(ready, { ...merged, mergedBy: { login: "other" } })).toThrow();
+    expect(() => reconcileMergedPullRequest(ready, { ...merged, headRefOid: otherCommit })).toThrow();
+    expect(() => reconcileMergedPullRequest(ready, { ...merged, baseRefName: "develop" })).toThrow();
+    expect(() => reconcileMergedPullRequest(ready, { ...merged, number: 5 })).toThrow();
+    expect(() => reconcileMergedPullRequest({ ...ready, reviews: {} }, merged)).toThrow();
+  });
   test("PR must match the exact branch, base, commit and repository", () => {
     const pullRequest: PullRequest = {
       number: 4, state: "OPEN", headRefName: worktree.branch, headRefOid: commit,
@@ -234,6 +252,22 @@ describe("persistent job state", () => {
     const { store, directory } = temporaryStore();
     writeFileSync(join(directory, "active.json"), '{"version":1}');
     expect(() => store.read()).toThrow();
+  });
+  test("live reconciliation can archive a cleaned job before intake without losing evidence", () => {
+    const { store, directory } = temporaryStore();
+    const ready = markReady(attachPullRequest(reviewed(), 4, commit), commit, true);
+    const merged: PullRequest = { number: 4, state: "MERGED", headRefName: worktree.branch, headRefOid: commit, baseRefName: "main", isCrossRepository: false, isDraft: false, mergedBy: { login: owner }, url: "https://github.com/example" };
+    store.withLock(() => {
+      store.start(ready);
+      expect(() => store.archiveCompleted()).toThrow();
+      const completed = store.save(reconcileMergedPullRequest(ready, merged));
+      expect(() => store.archiveCompleted()).toThrow();
+      const cleaned = store.save({ ...completed, worktree: null });
+      store.archiveCompleted();
+      expect(store.read()).toBeNull();
+      expect(JSON.parse(readFileSync(join(directory, "history", "2.json"), "utf8"))).toEqual(cleaned);
+      expect(store.start(createJob(3, "QUICK", now)).issue).toBe(3);
+    });
   });
   test("archives completed jobs only after explicit cleanup", () => {
     const { store } = temporaryStore();

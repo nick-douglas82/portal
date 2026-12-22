@@ -13,7 +13,7 @@ import {
 } from "./workflow.ts";
 import {
   approvalText, baseBranch, findApproval, owner, repository,
-  specificationRevision, verifyGithubAccess, verifyPullRequest, type Issue, type IssueComment, type PullRequest,
+  reconcileMergedPullRequest, specificationRevision, verifyGithubAccess, verifyPullRequest, type Issue, type IssueComment, type PullRequest,
 } from "./github.ts";
 
 const root = realpathSync(resolve(import.meta.dir, ".."));
@@ -265,14 +265,55 @@ function prepare(job: Job): Job {
   return releaseWorktree(next);
 }
 
+function refreshJob(current: Job | null): Job | null {
+  if (!current) return null;
+  let job = current;
+  if (job.stage !== "completed" || job.worktree) {
+    const pullRequest = job.pullRequest ? readPullRequest(job.pullRequest) : null;
+    if (pullRequest?.state !== "MERGED") {
+      requireCondition(!pullRequest || pullRequest.state === "OPEN", "Issue #" + job.issue + " has a closed, unmerged PR. Inspect before continuing.");
+      requireCondition(job.stage !== "completed", "Recorded completed job has no verified merge.");
+      requireCondition(readIssue(job.issue).state === "OPEN", "Issue #" + job.issue + " is closed without a verified Factory merge. Inspect before continuing.");
+      if (pullRequest && job.stage === "awaiting-merge-approval" && job.validation) {
+        verifyPullRequest(job, pullRequest, job.validation.commit);
+        requireCondition(pullRequest.isDraft !== job.ready, "PR draft status differs from local state. Inspect before continuing.");
+      }
+      return job;
+    }
+    job = reconcileMergedPullRequest(job, pullRequest);
+    if (job.worktree) {
+      const worktree = job.worktree;
+      requireCondition(worktree.path === worktreePath(job.issue) && worktree.branch === branchName(job.issue), "Unexpected worktree metadata.");
+      if (existsSync(worktree.path)) {
+        requireCondition(!worktree.handedOff && cleanCommit(job) === job.validation!.commit, "Remaining worktree differs from the merged reviewed commit. Preserve it and inspect.");
+        git(["worktree", "remove", worktree.path]);
+      }
+      git(["worktree", "prune"]);
+    }
+    job = store.save({ ...job, worktree: null });
+  }
+  syncProject(githubJson, projectNumber(), job);
+  store.archiveCompleted();
+  console.error("Archived issue #" + job.issue + " after verified GitHub merge of PR #" + job.pullRequest + ".");
+  return null;
+}
+
+function printStatus(job: Job | null): void {
+  console.log(JSON.stringify(job ? { ...job, requiredReviews: requiredRoles(job.mode, job.scope) } : null, null, 2));
+}
+
 function execute(command: string, argumentsList: string[]): void {
   const current = store.read();
-  if (command === "status") {
-    console.log(JSON.stringify(current ? { ...current, requiredReviews: requiredRoles(current.mode, current.scope) } : null, null, 2));
+  if (command === "status" && (argumentsList.includes("--local") || !current || !["awaiting-merge-approval", "completed"].includes(current.stage))) {
+    printStatus(current);
     return;
   }
   if (command === "ponytail-path") { console.log(requirePonytail()); return; }
   verifyGithubAccess(github);
+  if (command === "refresh" || command === "status") {
+    printStatus(refreshJob(current));
+    return;
+  }
   if (command === "project-init") {
     requireCondition(!current || current.stage === "completed", "Do not change Project configuration during an active job.");
     const project = initializeProject(githubJson, argumentsList[0] === undefined ? undefined : Number(argumentsList[0]));
@@ -291,6 +332,8 @@ function execute(command: string, argumentsList: string[]): void {
     return;
   }
   if (command === "start") {
+    const active = refreshJob(current);
+    requireCondition(!active, "Issue #" + active?.issue + " remains active on GitHub. Resume it before starting another.");
     configureProject(githubJson, projectNumber());
     const issueNumber = Number(argumentsList[0]);
     const mode = (argumentsList[1] ?? "STANDARD") as Mode;
