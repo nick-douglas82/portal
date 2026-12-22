@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import {
   getCoreRowModel,
   useReactTable,
@@ -64,7 +64,17 @@ function ClientActions({
         onSuccess: () => onMutationSuccess('restore'),
       }),
   }
-  return <DataTableActions row={row} actions={actions} registry={registry} />
+  return (
+    <>
+      <DataTableActions row={row} actions={actions} registry={registry} />
+      {archive.isError && (
+        <Alert>Unable to archive this client. Please try again.</Alert>
+      )}
+      {restore.isError && (
+        <Alert>Unable to restore this client. Please try again.</Alert>
+      )}
+    </>
+  )
 }
 
 export function ClientListView() {
@@ -190,14 +200,18 @@ export function ClientListView() {
       />
     ),
   }
-  const visibility = params.columns
-    ? (Object.fromEntries(
-        columns.map((column) => [
-          column.id,
-          params.columns.split(',').includes(column.id as string),
-        ]),
-      ) as VisibilityState)
-    : undefined
+  const visibility = useMemo<VisibilityState | undefined>(
+    () =>
+      params.columns
+        ? Object.fromEntries(
+            columns.map((column) => [
+              column.id,
+              params.columns.split(',').includes(column.id as string),
+            ]),
+          )
+        : undefined,
+    [columns, params.columns],
+  )
   const table = useReactTable({
     data: (query.data?.data ?? []) as ClientRow[],
     columns: [...columns, actionColumn],
@@ -216,6 +230,17 @@ export function ClientListView() {
       })
     },
   })
+  useEffect(() => {
+    if (params.columns && columns.length > 0) {
+      table.setOptions((previous) => ({
+        ...previous,
+        state: {
+          ...previous.state,
+          columnVisibility: visibility ?? {},
+        },
+      }))
+    }
+  }, [columns.length, params.columns, table, visibility])
   return (
     <main className="page-shell">
       <div className="page-heading">
@@ -291,9 +316,11 @@ export function ClientListView() {
           <DataTable
             table={table}
             emptyMessage={
-              params.search
-                ? 'No clients found'
-                : 'Add your first client to get started.'
+              params.search ? (
+                <h2>No clients found</h2>
+              ) : (
+                'Add your first client to get started.'
+              )
             }
             columns={columns}
           />

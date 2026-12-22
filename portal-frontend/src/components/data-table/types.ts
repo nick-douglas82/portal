@@ -1,4 +1,5 @@
 import type { ColumnDef, RowData, Table } from '@tanstack/react-table'
+import type { ReactNode } from 'react'
 
 export type CellFormat =
   | 'text'
@@ -33,5 +34,5 @@ export type DataTableActionRegistry<TData extends RowData> = Record<
 export type DataTableProps<TData extends RowData> = {
   table: Table<TData>
   columns?: ColumnDef<TData>[]
-  emptyMessage?: string
+  emptyMessage?: ReactNode
 }
