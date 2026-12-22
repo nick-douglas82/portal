@@ -27,7 +27,7 @@ import { Badge } from '../../../components/ui/badge'
 import { Alert, AlertDescription } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { Card, CardContent } from '../../../components/ui/Card'
-import type { ClientSort, ClientStatus } from '../api'
+import type { ClientMetadata, ClientSort, ClientStatus } from '../api'
 import {
   useArchiveClientMutation,
   useRestoreClientMutation,
@@ -35,33 +35,14 @@ import {
 import { useClientMetadataQuery, useClientsQuery } from '../queries'
 
 type ClientRow = ClientResource
-type MetadataColumn = {
-  id: string
-  label: string
-  order: number
+type Metadata = ClientMetadata
+type MetadataColumn = Omit<Metadata['columns'][number], 'format'> & {
   format: CellFormat
-  sortable: boolean
-  sort_labels?: { asc: string; desc: string }
-  default_visible: boolean
-  hideable: boolean
-  link_type?: 'email' | 'web'
   currency?: string
+  link_type?: 'email' | 'web'
+  sort_labels?: { asc: string; desc: string }
 }
-type MetadataFilter = {
-  id: string
-  parameter: string
-  label: string
-  type: string
-  options: { value: string; label: string }[]
-}
-type Metadata = {
-  search: { parameter: string; label: string; placeholder: string }
-  page_sizes: number[]
-  page_size: { default: number; min: number; max: number }
-  columns: MetadataColumn[]
-  filters: MetadataFilter[]
-  actions: DataTableActionDefinition[]
-}
+type MetadataFilter = Metadata['filters'][number]
 
 const clientSortValues: readonly ClientSort[] = [
   'name',
@@ -79,7 +60,7 @@ function isClientSort(value: string | undefined): value is ClientSort {
 }
 
 function normalizeVisibleColumnIds(
-  columns: MetadataColumn[],
+  columns: readonly MetadataColumn[],
   requestedColumns?: string,
 ): string[] {
   const requestedIds = new Set(
@@ -112,10 +93,10 @@ const clientIconRegistry: IconRegistry = {
 
 function renderStandardCell(column: MetadataColumn, value: StandardCellValue) {
   const options = {
-    currency: 'currency' in column ? column.currency : undefined,
+    currency: typeof column.currency === 'string' ? column.currency : undefined,
     linkType: 'link_type' in column ? column.link_type : undefined,
   } as const
-  switch (column.format) {
+  switch (String(column.format) as CellFormat) {
     case 'number':
       return standardCellRenderers.number(value, options)
     case 'date':
@@ -179,14 +160,18 @@ function ClientActions({
         to: '/clients/$clientId/edit',
         params: { clientId: String(value.id) },
       }),
-    archive: () =>
+    archive: () => {
+      if (archive.isPending) return
       archive.mutate(undefined, {
         onSuccess: () => onMutationSuccess('archive'),
-      }),
-    restore: () =>
+      })
+    },
+    restore: () => {
+      if (restore.isPending) return
       restore.mutate(undefined, {
         onSuccess: () => onMutationSuccess('restore'),
-      }),
+      })
+    },
   }
   return (
     <>
@@ -224,7 +209,7 @@ export function ClientsDataTable() {
   const navigate = useNavigate()
   const search = useSearch({ from: '/_authenticated/_application/clients/' })
   const metadata = useClientMetadataQuery()
-  const configuredMetadata = metadata.data as unknown as Metadata | undefined
+  const configuredMetadata = metadata.data
   const status = (
     configuredMetadata?.filters.find(
       (filter) => getFilterKey(filter) === 'status',
@@ -286,12 +271,13 @@ export function ClientsDataTable() {
       configuredMetadata.columns,
       search.columns,
     ).join(',')
+    const updates: Partial<typeof search> = {}
     if (search.columns !== undefined && normalizedColumns !== search.columns)
-      updateSearch({ columns: normalizedColumns || undefined })
+      updates.columns = normalizedColumns || undefined
     if (search.pageSize !== undefined && search.pageSize !== pageSize)
-      updateSearch({ pageSize })
-    if (search.sort !== undefined && search.sort !== sort)
-      updateSearch({ sort })
+      updates.pageSize = pageSize
+    if (search.sort !== undefined && search.sort !== sort) updates.sort = sort
+    if (Object.keys(updates).length > 0) updateSearch(updates)
   }, [
     configuredMetadata,
     pageSize,
@@ -384,28 +370,32 @@ export function ClientsDataTable() {
     state.actions = true
     return state
   }, [columns, visibleColumnIds])
-  const actionColumn: ColumnDef<ClientRow> = {
-    id: 'actions',
-    header: 'Actions',
-    enableHiding: false,
-    meta: { label: 'Actions', hideable: false },
-    cell: ({ row }) => (
-      <ClientActions
-        row={row.original}
-        actions={configuredMetadata?.actions ?? []}
-        onMutationSuccess={(actionId) => {
-          const removesCurrentRow =
-            (actionId === 'archive' && status === 'active') ||
-            (actionId === 'restore' && status === 'archived')
-          if (removesCurrentRow && page > 1 && query.data?.data.length === 1)
-            updateSearch({ page: page - 1 })
-        }}
-      />
-    ),
-  }
+  const actionColumn = useMemo<ColumnDef<ClientRow>>(
+    () => ({
+      id: 'actions',
+      header: 'Actions',
+      enableHiding: false,
+      meta: { label: 'Actions', hideable: false },
+      cell: ({ row }) => (
+        <ClientActions
+          row={row.original}
+          actions={configuredMetadata?.actions ?? []}
+          onMutationSuccess={(actionId) => {
+            const removesCurrentRow =
+              (actionId === 'archive' && status === 'active') ||
+              (actionId === 'restore' && status === 'archived')
+            if (removesCurrentRow && page > 1 && query.data?.data.length === 1)
+              updateSearch({ page: page - 1 })
+          }}
+        />
+      ),
+    }),
+    [configuredMetadata, page, query.data?.data.length, status, updateSearch],
+  )
   const table = useReactTable({
     data: (query.data?.data ?? []) as ClientRow[],
     columns: [...columns, actionColumn],
+    getRowId: (row) => String(row.id),
     getCoreRowModel: getCoreRowModel(),
     manualPagination: true,
     pageCount: query.data?.meta.last_page ?? 1,
@@ -440,7 +430,7 @@ export function ClientsDataTable() {
       </main>
     )
 
-  const sortOptions = configuredMetadata!.columns
+  const sortOptions = (configuredMetadata!.columns as readonly MetadataColumn[])
     .filter((column) => column.sortable && column.sort_labels)
     .flatMap((column) => [
       { value: column.id, label: column.sort_labels!.asc },

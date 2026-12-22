@@ -100,7 +100,7 @@ class ClientManagementTest extends TestCase
             ->assertJsonPath('page_size.default', 10)
             ->assertJsonPath('columns.0.id', 'name')
             ->assertJsonPath('columns.0.default_visible', true)
-            ->assertJsonPath('filters.1.options.0.value', 'company');
+            ->assertJsonPath('filters.1.options.0.value', 'all');
     }
 
     public function test_client_list_allows_only_declared_filters_and_sorts_and_returns_actions(): void
@@ -117,6 +117,9 @@ class ClientManagementTest extends TestCase
         $this->getJson('/api/clients?filter[type]=unknown')->assertUnprocessable();
         $this->getJson('/api/clients?filter[unknown]=value')->assertUnprocessable();
         $this->getJson('/api/clients?sort=notes')->assertUnprocessable();
+        $this->getJson('/api/clients?filter[type]=all')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
     }
 
     public function test_client_search_matches_contact_email(): void
@@ -253,6 +256,11 @@ class ClientManagementTest extends TestCase
             ->assertOk()->assertJsonPath('data.name', 'Jane Doe');
         $this->getJson('/api/clients?per_page=101')->assertUnprocessable();
         $this->getJson('/api/clients?page=0')->assertUnprocessable();
+        $this->getJson('/api/clients?search[]=name')->assertUnprocessable();
+        $this->getJson('/api/clients?sort[]=name')->assertUnprocessable();
+        $this->getJson('/api/clients?status[]=active')->assertUnprocessable();
+        $this->getJson('/api/clients?per_page[]=10')->assertUnprocessable();
+        $this->getJson('/api/clients?filter[type][]=company')->assertUnprocessable();
 
         $foreign = Client::factory()->for($otherUser)->create();
         $foreignContact = $foreign->contacts()->create(['name' => 'Foreign Contact']);

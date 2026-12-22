@@ -41,6 +41,7 @@ class ClientController extends Controller
                     ['value' => 'all', 'label' => 'All clients'],
                 ]],
                 ['id' => 'type', 'parameter' => 'filter[type]', 'label' => 'Type', 'type' => 'select', 'options' => [
+                    ['value' => 'all', 'label' => 'All types'],
                     ['value' => 'company', 'label' => 'Company'],
                     ['value' => 'individual', 'label' => 'Individual'],
                 ]],
@@ -79,7 +80,7 @@ class ClientController extends Controller
         }
 
         $type = $request->validated('filter.type');
-        if ($type !== null) {
+        if ($type !== null && $type !== 'all') {
             $query->where('type', $type);
         }
 
