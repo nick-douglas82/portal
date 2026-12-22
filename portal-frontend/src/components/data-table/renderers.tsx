@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Badge } from '../ui/badge'
 
 export type StandardCellValue = string | number | boolean | null | undefined
 export type LinkType = 'email' | 'web'
@@ -70,7 +71,7 @@ export function renderBoolean(value: StandardCellValue): ReactNode {
 }
 
 export function renderBadge(value: StandardCellValue): ReactNode {
-  return <span className="badge">{renderText(value)}</span>
+  return <Badge>{renderText(value)}</Badge>
 }
 
 export function renderLink(
@@ -88,7 +89,7 @@ export function renderLink(
         ? trimmedValue
         : null
   return href ? (
-    <a href={href} className="table-link">
+    <a href={href} className="underline underline-offset-4">
       {trimmedValue}
     </a>
   ) : (

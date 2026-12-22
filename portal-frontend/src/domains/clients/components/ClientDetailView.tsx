@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 
-import { Alert } from '../../../components/ui/Alert'
+import { Alert, AlertDescription } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
-import { Card, CardContent, CardHeader } from '../../../components/ui/Card'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '../../../components/ui/Card'
 import {
   useArchiveClientMutation,
   useDeleteContactMutation,
@@ -28,33 +33,35 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
   const createContact = useCreateContactMutation(clientId)
   if (client.isLoading)
     return (
-      <main className="page-shell">
-        <p className="state">Loading client…</p>
+      <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
+        <p className="py-4 text-muted-foreground">Loading client…</p>
       </main>
     )
   if (client.isError || !client.data)
     return (
-      <main className="page-shell">
-        <Alert>
-          Unable to load this client.
-          <Button variant="secondary" onClick={() => void client.refetch()}>
-            Retry
-          </Button>
+      <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
+        <Alert variant="destructive">
+          <AlertDescription>
+            Unable to load this client.
+            <Button variant="secondary" onClick={() => void client.refetch()}>
+              Retry
+            </Button>
+          </AlertDescription>
         </Alert>
       </main>
     )
   const current = client.data
   return (
-    <main className="page-shell">
-      <Link className="back-link" to="/clients">
+    <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
+      <Link className="text-sm underline underline-offset-4" to="/clients">
         ← All clients
       </Link>
-      <div className="page-heading">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="eyebrow">{current.type}</p>
-          <h1>{current.name}</h1>
+          <p className="text-sm text-muted-foreground">{current.type}</p>
+          <h1 className="text-2xl font-semibold">{current.name}</h1>
         </div>
-        <div className="button-row">
+        <div className="flex flex-wrap items-center gap-2">
           {!archived && (
             <>
               <Button
@@ -89,18 +96,28 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
         </div>
       </div>
       {archive.isError && (
-        <Alert>Unable to archive this client. Please try again.</Alert>
+        <Alert variant="destructive">
+          <AlertDescription>
+            Unable to archive this client. Please try again.
+          </AlertDescription>
+        </Alert>
       )}
       {restore.isError && (
-        <Alert>Unable to restore this client. Please try again.</Alert>
+        <Alert variant="destructive">
+          <AlertDescription>
+            Unable to restore this client. Please try again.
+          </AlertDescription>
+        </Alert>
       )}
-      <div className="detail-grid">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <h2>Details</h2>
+            <CardTitle role="heading" aria-level={2}>
+              Details
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="details">
+            <dl className="grid grid-cols-[auto_1fr] gap-3">
               <dt>Email</dt>
               <dd>{current.email || '—'}</dd>
               <dt>Phone</dt>
@@ -114,8 +131,10 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
         </Card>
         <Card>
           <CardHeader>
-            <div className="section-heading">
-              <h2>Contacts</h2>
+            <div className="flex items-center justify-between gap-4">
+              <CardTitle role="heading" aria-level={2}>
+                Contacts
+              </CardTitle>
               {!archived && editingContact === null && (
                 <Button onClick={() => setEditingContact('new')}>
                   Add contact
@@ -125,17 +144,19 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
           </CardHeader>
           <CardContent>
             {!archived && contacts.isLoading && (
-              <p className="state">Loading contacts…</p>
+              <p className="py-4 text-muted-foreground">Loading contacts…</p>
             )}
             {!archived && contacts.isError && (
-              <Alert>
-                Unable to load contacts.
-                <Button
-                  variant="secondary"
-                  onClick={() => void contacts.refetch()}
-                >
-                  Retry
-                </Button>
+              <Alert variant="destructive">
+                <AlertDescription>
+                  Unable to load contacts.
+                  <Button
+                    variant="secondary"
+                    onClick={() => void contacts.refetch()}
+                  >
+                    Retry
+                  </Button>
+                </AlertDescription>
               </Alert>
             )}
             {!archived && editingContact === 'new' && (
@@ -154,7 +175,7 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
               editingContact !== 'new' &&
               contacts.data?.data.length === 0 && <p>No contacts yet.</p>}
             {!archived && editingContact !== 'new' && (
-              <div className="contact-list">
+              <div className="grid gap-4">
                 {contacts.data?.data.map((contact) =>
                   editingContact === contact.id ? (
                     <ContactEditor
@@ -164,7 +185,10 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
                       onDone={() => setEditingContact(null)}
                     />
                   ) : (
-                    <div className="contact-row" key={contact.id}>
+                    <div
+                      className="flex flex-wrap items-start justify-between gap-4"
+                      key={contact.id}
+                    >
                       <div>
                         <strong>{contact.name}</strong>
                         <p>
@@ -172,7 +196,7 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
                           {contact.email && ` · ${contact.email}`}
                         </p>
                       </div>
-                      <div className="button-row">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Button
                           variant="ghost"
                           onClick={() => setEditingContact(contact.id)}
@@ -180,7 +204,7 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
                           Edit
                         </Button>
                         <Button
-                          variant="danger"
+                          variant="destructive"
                           disabled={deleteContact.isPending}
                           onClick={() => {
                             if (window.confirm(`Delete ${contact.name}?`))
@@ -199,7 +223,11 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
               <p>This client is archived. Restore it to manage contacts.</p>
             )}
             {deleteContact.isError && (
-              <Alert>Unable to delete the contact. Please try again.</Alert>
+              <Alert variant="destructive">
+                <AlertDescription>
+                  Unable to delete the contact. Please try again.
+                </AlertDescription>
+              </Alert>
             )}
           </CardContent>
         </Card>

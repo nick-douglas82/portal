@@ -12,9 +12,12 @@ export function DataTablePagination({
   onPageChange: (page: number) => void
 }) {
   return (
-    <nav className="pagination" aria-label={ariaLabel ?? 'Pages'}>
+    <nav
+      className="flex items-center justify-end space-x-2 py-4"
+      aria-label={ariaLabel ?? 'Pages'}
+    >
       <Button
-        variant="secondary"
+        variant="outline"
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
@@ -24,7 +27,7 @@ export function DataTablePagination({
         Page {page} of {pageCount}
       </span>
       <Button
-        variant="secondary"
+        variant="outline"
         disabled={page >= pageCount}
         onClick={() => onPageChange(page + 1)}
       >

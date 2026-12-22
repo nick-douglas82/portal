@@ -8,16 +8,16 @@ import type {
 import { ClientForm } from './ClientForm'
 import { useCreateClientMutation, useUpdateClientMutation } from '../mutations'
 import { useClientQuery } from '../queries'
-import { Alert } from '../../../components/ui/Alert'
+import { Alert, AlertDescription } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 
 export function NewClientView() {
   const navigate = useNavigate()
   const mutation = useCreateClientMutation()
   return (
-    <main className="page-shell narrow">
-      <p className="eyebrow">Clients</p>
-      <h1>Add client</h1>
+    <main className="mx-auto w-full max-w-2xl space-y-4 p-6">
+      <p className="text-sm text-muted-foreground">Clients</p>
+      <h1 className="text-2xl font-semibold">Add client</h1>
       <ClientForm
         submitLabel="Create client"
         onSubmit={async (input) => {
@@ -37,28 +37,33 @@ export function EditClientView({ clientId }: { clientId: number }) {
   const mutation = useUpdateClientMutation(clientId)
   if (query.isLoading)
     return (
-      <main className="page-shell">
-        <p className="state">Loading client…</p>
+      <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
+        <p className="py-4 text-muted-foreground">Loading client…</p>
       </main>
     )
   if (query.isError || !query.data)
     return (
-      <main className="page-shell">
-        <Alert>
-          Unable to load this client.
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            Retry
-          </Button>
+      <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
+        <Alert variant="destructive">
+          <AlertDescription>
+            Unable to load this client.
+            <Button variant="secondary" onClick={() => void query.refetch()}>
+              Retry
+            </Button>
+          </AlertDescription>
         </Alert>
       </main>
     )
   return (
-    <main className="page-shell narrow">
-      <a className="back-link" href={`/clients/${clientId}`}>
+    <main className="mx-auto w-full max-w-2xl space-y-4 p-6">
+      <a
+        className="text-sm underline underline-offset-4"
+        href={`/clients/${clientId}`}
+      >
         ← Back to client
       </a>
-      <p className="eyebrow">Clients</p>
-      <h1>Edit {query.data.name}</h1>
+      <p className="text-sm text-muted-foreground">Clients</p>
+      <h1 className="text-2xl font-semibold">Edit {query.data.name}</h1>
       <ClientForm
         client={query.data}
         submitLabel="Save changes"

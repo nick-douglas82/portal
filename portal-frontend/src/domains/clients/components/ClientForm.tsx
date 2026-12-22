@@ -6,9 +6,10 @@ import type {
   UpdateClientRequest,
 } from '../../../api/generated'
 import { Button } from '../../../components/ui/Button'
+import { Textarea } from '../../../components/ui/textarea'
 import { Input } from '../../../components/ui/Input'
 import { Select } from '../../../components/ui/Select'
-import { Alert } from '../../../components/ui/Alert'
+import { Alert, AlertDescription } from '../../../components/ui/Alert'
 
 type ClientFormProps = {
   client?: ClientResource
@@ -75,12 +76,16 @@ export function ClientForm({
 
   return (
     <form
-      className="form-stack"
+      className="grid gap-4"
       onSubmit={(event) => void submit(event)}
       noValidate
     >
-      {(validationError || error) && <Alert>{validationError || error}</Alert>}
-      <label>
+      {(validationError || error) && (
+        <Alert variant="destructive">
+          <AlertDescription>{validationError || error}</AlertDescription>
+        </Alert>
+      )}
+      <label className="grid gap-2 text-sm font-medium">
         Client type
         <Select
           value={values.type}
@@ -90,7 +95,7 @@ export function ClientForm({
           <option value="individual">Individual</option>
         </Select>
       </label>
-      <label>
+      <label className="grid gap-2 text-sm font-medium">
         Name
         <Input
           required
@@ -105,12 +110,16 @@ export function ClientForm({
           onChange={(event) => update('name', event.target.value)}
         />
         {fieldErrors.name?.map((message) => (
-          <span className="field-error" id="client-name-error" key={message}>
+          <span
+            className="text-sm text-destructive"
+            id="client-name-error"
+            key={message}
+          >
             {message}
           </span>
         ))}
       </label>
-      <label>
+      <label className="grid gap-2 text-sm font-medium">
         Email
         <Input
           type="email"
@@ -122,19 +131,23 @@ export function ClientForm({
           onChange={(event) => update('email', event.target.value)}
         />
         {fieldErrors.email?.map((message) => (
-          <span className="field-error" id="client-email-error" key={message}>
+          <span
+            className="text-sm text-destructive"
+            id="client-email-error"
+            key={message}
+          >
             {message}
           </span>
         ))}
       </label>
-      <label>
+      <label className="grid gap-2 text-sm font-medium">
         Phone
         <Input
           value={values.phone}
           onChange={(event) => update('phone', event.target.value)}
         />
       </label>
-      <label>
+      <label className="grid gap-2 text-sm font-medium">
         Website
         <Input
           type="url"
@@ -146,15 +159,18 @@ export function ClientForm({
           onChange={(event) => update('website', event.target.value)}
         />
         {fieldErrors.website?.map((message) => (
-          <span className="field-error" id="client-website-error" key={message}>
+          <span
+            className="text-sm text-destructive"
+            id="client-website-error"
+            key={message}
+          >
             {message}
           </span>
         ))}
       </label>
-      <label>
+      <label className="grid gap-2 text-sm font-medium">
         Notes
-        <textarea
-          className="input textarea"
+        <Textarea
           rows={5}
           value={values.notes}
           onChange={(event) => update('notes', event.target.value)}

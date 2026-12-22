@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 
+import { Alert, AlertDescription } from '../ui/Alert'
 import { ApplicationSidebar } from '../ApplicationSidebar'
 import { logout } from '../../domains/users/api'
 import { currentUserQueryKey } from '../../domains/users/queries/current-user'
@@ -38,7 +39,7 @@ export function ApplicationLayout() {
   }
 
   return (
-    <SidebarProvider className="application-shell">
+    <SidebarProvider>
       <ApplicationSidebar
         isLoggingOut={isLoggingOut}
         onLogout={() => void handleLogout()}
@@ -51,9 +52,9 @@ export function ApplicationLayout() {
           </span>
         </header>
         {logoutError && (
-          <p className="alert mx-4 mt-4" role="alert">
-            {logoutError}
-          </p>
+          <Alert variant="destructive">
+            <AlertDescription>{logoutError}</AlertDescription>
+          </Alert>
         )}
         <Outlet />
       </SidebarInset>

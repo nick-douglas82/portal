@@ -1,6 +1,6 @@
 import type { RowData, Table } from '@tanstack/react-table'
 
-import { Input } from '../ui/Input'
+import { Checkbox } from '../ui/checkbox'
 
 export function DataTableColumnVisibility<TData extends RowData>({
   table,
@@ -11,7 +11,7 @@ export function DataTableColumnVisibility<TData extends RowData>({
 }) {
   const dataColumns = table.getAllLeafColumns()
   return (
-    <fieldset className="column-visibility">
+    <fieldset className="flex flex-wrap gap-3">
       <legend>{label}</legend>
       {dataColumns.map((column) => {
         const columnLabel = String(
@@ -20,14 +20,13 @@ export function DataTableColumnVisibility<TData extends RowData>({
         )
 
         return (
-          <label key={column.id}>
-            <Input
-              type="checkbox"
+          <label key={column.id} className="flex items-center gap-2 text-sm">
+            <Checkbox
               aria-label={`Toggle ${columnLabel} column visibility`}
               checked={column.getIsVisible()}
               disabled={!column.getCanHide()}
-              onChange={(event) =>
-                column.toggleVisibility(event.target.checked)
+              onCheckedChange={(checked) =>
+                column.toggleVisibility(checked === true)
               }
             />
             {columnLabel}

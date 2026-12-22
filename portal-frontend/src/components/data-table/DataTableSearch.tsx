@@ -14,7 +14,7 @@ export function DataTableSearch({
   onChange: (value: string) => void
 }) {
   return (
-    <label className="search-label">
+    <label className="grid gap-2 text-sm font-medium">
       {label}
       <Input
         aria-label={ariaLabel ?? label}

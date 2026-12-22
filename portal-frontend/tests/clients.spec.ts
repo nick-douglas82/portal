@@ -183,6 +183,7 @@ test('authenticated client list supports search, status filtering and empty stat
   )
   await page.goto('/clients')
   await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible()
+  await expect(page.getByRole('table')).toHaveAttribute('data-slot', 'table')
   await expect(
     page.getByRole('link', { name: 'Acme', exact: true }),
   ).toBeVisible()
@@ -253,7 +254,7 @@ test('record failures do not render an empty state and can be retried', async ({
   await expect(
     page.getByText('Unable to load clients. Please try again.'),
   ).toBeVisible({ timeout: 15000 })
-  await expect(page.locator('.empty')).toHaveCount(0)
+  await expect(page.getByTestId('data-table-empty')).toHaveCount(0)
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(
     page.getByRole('link', { name: 'Acme', exact: true }),
@@ -390,11 +391,11 @@ test('client list uses metadata, server-side params, and restores URL state', as
   await page.goto(
     '/clients?status=archived&search=acme&page=2&pageSize=1&type=company&sort=-name&columns=name,email',
   )
-  const typeFilter = page.locator('.toolbar label').nth(2).locator('select')
+  const typeFilter = page.getByLabel('Type', { exact: true })
   await expect(
     page.getByRole('link', { name: 'Acme', exact: true }),
   ).toBeVisible()
-  await expect(page.locator('.client-avatar')).toHaveText('A')
+  await expect(page.getByTestId('client-avatar')).toHaveText('A')
   await expect(
     page.getByRole('link', { name: 'hello@acme.test', exact: true }),
   ).toBeVisible()

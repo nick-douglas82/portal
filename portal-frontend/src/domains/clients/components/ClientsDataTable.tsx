@@ -22,7 +22,9 @@ import {
 } from '../../../components/data-table/renderers'
 import type { DataTableActionDefinition } from '../../../components/data-table/types'
 import type { CellFormat } from '../../../components/data-table/types'
-import { Alert } from '../../../components/ui/Alert'
+import { Avatar, AvatarFallback } from '../../../components/ui/avatar'
+import { Badge } from '../../../components/ui/badge'
+import { Alert, AlertDescription } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { Card, CardContent } from '../../../components/ui/Card'
 import type { ClientSort, ClientStatus } from '../api'
@@ -201,10 +203,18 @@ function ClientActions({
         ariaLabel={`Open actions for ${row.name}`}
       />
       {archive.isError && (
-        <Alert>Unable to archive this client. Please try again.</Alert>
+        <Alert variant="destructive">
+          <AlertDescription>
+            Unable to archive this client. Please try again.
+          </AlertDescription>
+        </Alert>
       )}
       {restore.isError && (
-        <Alert>Unable to restore this client. Please try again.</Alert>
+        <Alert variant="destructive">
+          <AlertDescription>
+            Unable to restore this client. Please try again.
+          </AlertDescription>
+        </Alert>
       )}
     </>
   )
@@ -298,26 +308,30 @@ export function ClientsDataTable() {
       name: {
         accessorKey: 'name',
         cell: ({ row }) => (
-          <div className="client-name-cell">
-            <span className="client-avatar" aria-hidden="true">
-              {row.original.name
-                .split(/\s+/)
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part) => part[0])
-                .join('')
-                .toUpperCase()}
-            </span>
+          <div className="flex items-center gap-2">
+            <Avatar aria-hidden="true">
+              <AvatarFallback data-testid="client-avatar">
+                {row.original.name
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => part[0])
+                  .join('')
+                  .toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
             <div>
               <Link
-                className="client-name"
+                className="font-medium"
                 to="/clients/$clientId"
                 params={{ clientId: String(row.original.id) }}
               >
                 {row.original.name}
               </Link>
               {row.original.email && (
-                <span className="client-secondary">{row.original.email}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {row.original.email}
+                </span>
               )}
             </div>
           </div>
@@ -333,13 +347,11 @@ export function ClientsDataTable() {
             if (column.id === 'status') {
               const status = row.original.archived_at ? 'archived' : 'active'
               return (
-                <span
-                  className={
-                    status === 'archived' ? 'badge badge-muted' : 'badge'
-                  }
+                <Badge
+                  variant={status === 'archived' ? 'secondary' : 'default'}
                 >
                   {status}
-                </span>
+                </Badge>
               )
             }
 
@@ -411,15 +423,19 @@ export function ClientsDataTable() {
   })
 
   if (metadata.isLoading)
-    return <p className="state">Loading table configuration…</p>
+    return (
+      <p className="py-4 text-muted-foreground">Loading table configuration…</p>
+    )
   if (metadata.isError)
     return (
-      <main className="page-shell">
-        <Alert>
-          Unable to load table configuration. Please try again.
-          <Button variant="secondary" onClick={() => void metadata.refetch()}>
-            Retry
-          </Button>
+      <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
+        <Alert variant="destructive">
+          <AlertDescription>
+            Unable to load table configuration. Please try again.
+            <Button variant="secondary" onClick={() => void metadata.refetch()}>
+              Retry
+            </Button>
+          </AlertDescription>
         </Alert>
       </main>
     )
@@ -432,11 +448,11 @@ export function ClientsDataTable() {
     ])
 
   return (
-    <main className="page-shell">
-      <div className="page-heading">
+    <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="eyebrow">Workspace</p>
-          <h1>Clients</h1>
+          <p className="text-sm text-muted-foreground">Workspace</p>
+          <h1 className="text-2xl font-semibold">Clients</h1>
         </div>
         <Button
           onClick={() => void navigate({ to: '/clients/new', search: {} })}
@@ -446,7 +462,7 @@ export function ClientsDataTable() {
       </div>
       <Card>
         <CardContent>
-          <div className="toolbar">
+          <div className="flex flex-wrap items-end gap-4">
             <DataTableSearch
               label={configuredMetadata!.search.label}
               ariaLabel={configuredMetadata!.search.label}
@@ -486,13 +502,17 @@ export function ClientsDataTable() {
           </div>
         </CardContent>
       </Card>
-      {query.isLoading && <p className="state">Loading clients…</p>}
+      {query.isLoading && (
+        <p className="py-4 text-muted-foreground">Loading clients…</p>
+      )}
       {query.isError && (
-        <Alert>
-          Unable to load clients. Please try again.
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            Retry
-          </Button>
+        <Alert variant="destructive">
+          <AlertDescription>
+            Unable to load clients. Please try again.
+            <Button variant="secondary" onClick={() => void query.refetch()}>
+              Retry
+            </Button>
+          </AlertDescription>
         </Alert>
       )}
       {!query.isLoading && !query.isError && (

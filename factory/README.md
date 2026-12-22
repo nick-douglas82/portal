@@ -7,13 +7,13 @@ From the normal Portal checkout, ask Codex: **Use Portal Factory to implement [r
 | Stage | Responsibility |
 | --- | --- |
 | Intake/specification | Orchestrator for QUICK; specifier for STANDARD/DEEP; exact human issue approval |
-| Build | Dedicated builder, normal Git branch, focused tests |
+| Build | Direct for QUICK; dedicated builder for STANDARD/DEEP, normal Git branch, focused tests |
 | Gate | Draft PR, existing scope-aware GitHub Actions validation |
 | Review | Independent general reviewer (includes Ponytail); interface and security specialists as routed |
 | Remediation | Builder fixes findings, new commit, fresh gate and independent review; maximum two fix rounds |
 | Ready | Orchestrator verifies exact approval, head, checks and reviews; human merges |
 
-QUICK covers small low-risk changes with only the general reviewer unless UI or security surfaces require additional review. STANDARD covers ordinary features and architecture; DEEP covers sensitive/cross-cutting changes with a security specialist. At most two reviewers at once; close finished agents and preserve evidence on the PR. No independent review by the builder. If a thread cannot be opened, preserve the draft and resume only missing work in a fresh conversation.
+QUICK covers small low-risk changes with only the general reviewer unless meaningful accessibility/interaction risk or security surfaces require additional review. STANDARD covers ordinary features and architecture; DEEP covers sensitive/cross-cutting changes with a security specialist. Run static review while CI runs; both must pass. At most two reviewers at once; close finished agents and preserve evidence on the PR. No independent review by the builder. If a thread cannot be opened, preserve the draft and resume only missing work in a fresh conversation.
 
 Unlike V2, this adaptation runs one feature at a time in the normal checkout rather than concurrent feature worktrees, uses GitHub as its status display, retains explicit specification and merge approval, and never auto-merges. It is intentionally not an unattended background service. Custom roles inherit session permissions; role restrictions and the readiness decision are instructions, not a separate security boundary. Existing CI is deterministic.
 

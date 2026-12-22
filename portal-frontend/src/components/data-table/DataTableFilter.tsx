@@ -16,7 +16,7 @@ export function DataTableFilter({
   onChange: (value: string) => void
 }) {
   return (
-    <label>
+    <label className="grid gap-2 text-sm font-medium">
       {label}
       <Select
         aria-label={ariaLabel ?? label}

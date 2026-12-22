@@ -1,5 +1,10 @@
 import { MoreHorizontal } from 'lucide-react'
-import { DropdownMenu } from 'radix-ui'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '../ui/dropdown-menu'
 
 import { Button } from '../ui/Button'
 import { resolveActionIcon, type IconRegistry } from './iconRegistry'
@@ -28,40 +33,32 @@ export function DataTableActions<TData>({
   const permitted = new Set(permittedActionIds)
   const pending = new Set(pendingActionIds)
   return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
-        <Button
-          className="table-actions-trigger"
-          variant="ghost"
-          aria-label={ariaLabel}
-        >
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon" variant="ghost" aria-label={ariaLabel}>
           <MoreHorizontal aria-hidden="true" size={18} />
         </Button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="end"
-          className="table-actions-menu"
-          sideOffset={4}
-        >
-          {actions
-            .filter((action) => permitted.has(action.id))
-            .map((action) => {
-              const Icon = resolveActionIcon(action.icon, iconRegistry)
-              return (
-                <DropdownMenu.Item
-                  key={action.id}
-                  className={`table-action-item table-action-${action.variant}`}
-                  onSelect={() => registry[action.id]?.(row)}
-                  disabled={pending.has(action.id)}
-                >
-                  <Icon aria-hidden="true" size={16} />
-                  {action.label}
-                </DropdownMenu.Item>
-              )
-            })}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={4}>
+        {actions
+          .filter((action) => permitted.has(action.id))
+          .map((action) => {
+            const Icon = resolveActionIcon(action.icon, iconRegistry)
+            return (
+              <DropdownMenuItem
+                key={action.id}
+                variant={
+                  action.variant === 'danger' ? 'destructive' : 'default'
+                }
+                onSelect={() => registry[action.id]?.(row)}
+                disabled={pending.has(action.id)}
+              >
+                <Icon aria-hidden="true" size={16} />
+                {action.label}
+              </DropdownMenuItem>
+            )
+          })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
