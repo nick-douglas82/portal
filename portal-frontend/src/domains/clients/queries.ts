@@ -1,6 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { getClient, getClientMetadata, listClients, listContacts, type ClientSort, type ClientStatus } from './api'
+import {
+  getClient,
+  getClientMetadata,
+  listClients,
+  listContacts,
+  type ClientSort,
+  type ClientStatus,
+} from './api'
 
 export const clientsQueryKey = (
   status: ClientStatus,
@@ -31,7 +38,10 @@ export function useClientsQuery(
 }
 
 export function useClientMetadataQuery() {
-  return useQuery({ queryKey: clientMetadataQueryKey, queryFn: getClientMetadata })
+  return useQuery({
+    queryKey: clientMetadataQueryKey,
+    queryFn: getClientMetadata,
+  })
 }
 
 export function useClientQuery(clientId: number) {
