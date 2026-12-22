@@ -1,9 +1,9 @@
 # Portal workspace
 
-Portal is a monorepo containing `portal-api/` and `portal-frontend/`. Follow the nearest AGENTS.md and activate applicable skills before editing either application.
+Portal is a monorepo containing `portal-api/` and `portal-frontend/`. Read the nearest AGENTS.md, activate relevant skills and inspect existing code/config before changing it.
 
-For development requests, use the `portal-factory` skill. GitHub Issues are the source of truth. Do not begin implementation before the user approves the exact specification revision. Never approve on the user's behalf, merge, deploy, force-push, or modify the primary checkout for issue implementation. `prepare` releases the clean issue worktree once the reviewed commit and draft PR are verified; do not leave it open pending CI or merge. Human testing uses the primary checkout only, never worktree-mounted Docker containers.
+Use the `portal-factory` skill for development: GitHub issue and exact human specification approval, ordinary feature branch in Nick's normal checkout, focused implementation/tests, one independent review including Ponytail, push and PR, required CI, human merge. GitHub is the source of truth. No new worktrees or local job state. Do not stop at an unpushed commit; ordinary push and PR creation are authorized within the approved issue, subject to execution permissions. Never approve on Nick's behalf, merge, deploy, force-push or overwrite local work.
 
-Prefer established framework conventions and the simplest correct, secure, maintainable solution. Do not add dependencies or abstractions without justification. Developers write focused tests; independent reviewers verify the implementation. Do not suppress failures or weaken checks.
+Prefer standard framework conventions, minimal scope and focused regression tests; no unnecessary dependencies or abstractions. Preserve the existing Makefile, Sail, frontend Docker Compose, environment files, ports, database and volumes. Verify actual startup when dependencies or dev configuration change; normal UI testing uses the primary checkout only. Never reset development data or invent passing evidence.
 
-The factory is development tooling, not part of either application's runtime. See `factory/README.md` for setup, workflow and operational constraints.
+See `factory/README.md` for usage, existing CI and one-time legacy migration.

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { classifyPaths, isDevelopmentOnlyBackendChange } from "./scope.ts";
 
 test("classifies all supported change scopes", () => {
-  expect(classifyPaths([".codex/agents/backend.toml"])).toBe("factory");
+  expect(classifyPaths([".codex/agents/reviewer.toml"])).toBe("factory");
   expect(classifyPaths([".codex/config.toml"])).toBe("factory");
   expect(classifyPaths([".vscode/settings.json"])).toBe("factory");
   expect(classifyPaths([".vscode/settings.json", "portal-api/routes/api.php"])).toBe("backend");
@@ -11,10 +11,13 @@ test("classifies all supported change scopes", () => {
   expect(classifyPaths(["portal-api/routes/api.php", "portal-frontend/src/main.tsx"])).toBe("full-stack");
 });
 
-test("rejects empty and unclassified changes", () => {
+test("unknown root or mixed paths fall back to full application validation", () => {
   expect(() => classifyPaths([])).toThrow();
-  expect(() => classifyPaths(["unknown.sh"])).toThrow();
-  expect(() => classifyPaths([".vscode/unknown.sh"])).toThrow();
+  for (const path of ["Makefile", "unknown.sh", ".vscode/unknown.sh", ".github/actions/new/action.yml"]) {
+    expect(classifyPaths([path])).toBe("full-stack");
+    expect(classifyPaths(["portal-api/database/seeders/ClientSeeder.php", path])).toBe("full-stack");
+    expect(classifyPaths(["portal-frontend/src/main.tsx", path])).toBe("full-stack");
+  }
 });
 
 test("development-only backend changes exclude runtime, contracts, tooling and mixed scopes", () => {
