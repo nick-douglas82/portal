@@ -53,6 +53,11 @@ export function jsonFingerprint(path: string): string {
   return createHash("sha256").update(canonicalJson(parsed)).digest("hex");
 }
 
+export function validateEditorSettings(path: string): void {
+  const settings: unknown = JSON.parse(readFileSync(path, "utf8"));
+  requireCondition(typeof settings === "object" && settings !== null && !Array.isArray(settings), "VS Code settings must be a JSON object.");
+}
+
 export function checkCommit(directory: string, base: string, commit: string): string {
   const paths = changedPaths(directory, base, commit);
   const changeScope = classifyPaths(paths);
@@ -92,6 +97,11 @@ export function checkCommit(directory: string, base: string, commit: string): st
       console.log(command(program, argumentsList, workingDirectory, environment, true));
       console.log(label + " completed in " + ((Date.now() - started) / 1000).toFixed(1) + "s");
       checks.push(label);
+    }
+    const editorSettings = join(source, ".vscode/settings.json");
+    if (paths.includes(".vscode/settings.json") && existsSync(editorSettings)) {
+      validateEditorSettings(editorSettings);
+      checks.push("VS Code settings JSON");
     }
     const factory = join(source, "factory");
     check("Factory dependencies", "bun", ["install", "--frozen-lockfile"], factory);

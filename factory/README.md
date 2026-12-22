@@ -27,6 +27,7 @@ Ask Codex from the root: **Use Portal Factory to implement [requirement].** Code
 | `start ISSUE STANDARD` | Reconcile previous job against GitHub, then reserve an open issue (QUICK/DEEP also supported) |
 | `spec` | Publish exact specification approval request |
 | `worktree` | Verify approval and create issue worktree |
+| `scope PATH ...` | Preflight expected changed paths locally, before implementation |
 | `validate` | Run checks on an isolated committed snapshot |
 | `review ROLE pass "Evidence"` | Record a real independent review |
 | `review-batch ROLE pass "Evidence" ...` | Record multiple actual verdicts and sync once; any failure goes last |
@@ -57,7 +58,7 @@ Local and GitHub Actions validation use `factory/checks.ts`. A Git archive of th
 - Factory: Bun tests and TypeScript checking.
 - Backend: Composer locked dependencies, Pint for changed PHP files, PHPUnit using SQLite, regenerate and compare Scramble contract. If every changed file is a PHP seeder, factory or test, validate factory and backend only, compare the checked-in contracts, and explicitly report contract regeneration and frontend checks as not applicable. Runtime, tooling, contract and mixed changes retain their existing checks. Each check logs elapsed time; reuse passing local evidence on the same commit.
 - Frontend (and backend contract consumer): Bun locked dependencies, compare API and frontend OpenAPI snapshots, regenerate and compare types, Oxlint, Prettier for changed files, existing test script if configured, TypeScript/build. The current frontend has no test script; independent testing reviewer must block behavior changes with inadequate coverage, rather than pretending tests passed. Add approved test tooling as part of the first feature needing it.
-- Unknown paths block until explicitly classified. Changes to the validation implementation or workflow additionally exercise both applications. Formatting is scoped to changed files (the existing main branch has unrelated Pint issues); untouched files are not rewritten. The exact same required status check runs for factory and application PRs.
+- The tracked `.vscode/settings.json` is tooling scope, validated as a JSON object without application builds. Check expected paths with `scope` during planning. Unknown paths block until explicitly classified. Changes to the validation implementation or workflow additionally exercise both applications. Formatting is scoped to changed files (the existing main branch has unrelated Pint issues); untouched files are not rewritten. The exact same required status check runs for factory and application PRs.
 
 ## Dashboard and interrupted work
 

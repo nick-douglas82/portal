@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { configureProject, initializeProject, syncProject } from "./project.ts";
 import { changedScope, checkCommit } from "./checks.ts";
 import { JobStore } from "./store.ts";
+import { classifyPaths } from "./scope.ts";
 import {
   approve, attachPullRequest, attachWorktree, beginValidation, complete, createJob, handoffCommit, preparedCommit,
   invalidateEvidence, markReady, recordReview, recordValidation, requireActive,
@@ -308,6 +309,7 @@ function execute(command: string, argumentsList: string[]): void {
     printStatus(current);
     return;
   }
+  if (command === "scope") { console.log(classifyPaths(argumentsList)); return; }
   if (command === "ponytail-path") { console.log(requirePonytail()); return; }
   verifyGithubAccess(github);
   if (command === "refresh" || command === "status") {
@@ -410,7 +412,14 @@ function execute(command: string, argumentsList: string[]): void {
   requireApproval(job);
   if (command === "validate") {
     const commit = cleanCommit(job);
-    const scope = changedScope(verifyWorktree(job), job.worktree!.base, commit);
+    const path = verifyWorktree(job);
+    const base = git(["merge-base", "refs/remotes/origin/" + baseBranch, commit], path);
+    git(["merge-base", "--is-ancestor", job.worktree!.base, base], path);
+    if (base !== job.worktree!.base) {
+      // Exclude already-merged main changes when an issue branch has incorporated current main.
+      job = store.save({ ...invalidateEvidence(job), worktree: { ...job.worktree!, base } });
+    }
+    const scope = changedScope(path, base, commit);
     if (job.validation?.verdict === "pass" && job.validation.commit === commit && job.scope === scope && job.stage !== "remediation") {
       console.log("Reusing passing validation for " + commit + ": " + job.validation.summary);
       return;

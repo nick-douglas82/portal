@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { jsonFingerprint } from "./checks.ts";
+import { jsonFingerprint, validateEditorSettings } from "./checks.ts";
 
 describe("OpenAPI contract comparison", () => {
   const directories: string[] = [];
@@ -35,4 +35,19 @@ describe("OpenAPI contract comparison", () => {
     expect(jsonFingerprint(first)).not.toBe(jsonFingerprint(reordered));
     expect(jsonFingerprint(first)).not.toBe(jsonFingerprint(changed));
   });
+});
+
+test("tracked VS Code settings must be a valid JSON object", () => {
+  const directory = mkdtempSync(join(tmpdir(), "portal-editor-test-"));
+  const path = join(directory, "settings.json");
+  try {
+    writeFileSync(path, '{"[php]":{"editor.tabSize":4}}');
+    expect(() => validateEditorSettings(path)).not.toThrow();
+    for (const invalid of ["{", "[]", "null", "4"]) {
+      writeFileSync(path, invalid);
+      expect(() => validateEditorSettings(path)).toThrow();
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
