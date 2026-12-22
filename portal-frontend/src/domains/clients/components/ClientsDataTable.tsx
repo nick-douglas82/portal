@@ -61,6 +61,31 @@ type Metadata = {
   actions: DataTableActionDefinition[]
 }
 
+function normalizeVisibleColumnIds(
+  columns: MetadataColumn[],
+  requestedColumns?: string,
+): string[] {
+  const requestedIds = new Set(
+    requestedColumns === undefined
+      ? columns
+          .filter((column) => column.default_visible)
+          .map((column) => column.id)
+      : requestedColumns.split(',').filter((id) => id !== ''),
+  )
+  const seenIds = new Set<string>()
+
+  return columns.reduce<string[]>((visibleIds, column) => {
+    if (
+      (column.hideable === false || requestedIds.has(column.id)) &&
+      !seenIds.has(column.id)
+    ) {
+      seenIds.add(column.id)
+      visibleIds.push(column.id)
+    }
+    return visibleIds
+  }, [])
+}
+
 const clientIconRegistry: IconRegistry = {
   eye: Eye,
   pencil: Pencil,
@@ -208,6 +233,7 @@ export function ClientsDataTable() {
     pageSize,
     filterValues,
     sort,
+    metadata.isSuccess,
   )
 
   const updateSearch = (updates: Partial<typeof search>) =>
@@ -228,13 +254,10 @@ export function ClientsDataTable() {
 
   useEffect(() => {
     if (!configuredMetadata) return
-    const columnIds = new Set(
-      configuredMetadata.columns.map((column) => column.id),
-    )
-    const validUrlColumns = (search.columns ?? '')
-      .split(',')
-      .filter((id) => columnIds.has(id))
-    const normalizedColumns = [...new Set(validUrlColumns)].join(',')
+    const normalizedColumns = normalizeVisibleColumnIds(
+      configuredMetadata.columns,
+      search.columns,
+    ).join(',')
     if (search.columns !== undefined && normalizedColumns !== search.columns)
       updateSearch({ columns: normalizedColumns || undefined })
     if (search.pageSize !== undefined && search.pageSize !== pageSize)
@@ -278,8 +301,15 @@ export function ClientsDataTable() {
       .map((column) => ({
         ...(overrides[column.id] ?? {
           accessorKey: column.id,
-          cell: ({ getValue }) =>
-            renderStandardCell(column, getValue() as StandardCellValue),
+          cell: ({ getValue, row }) =>
+            renderStandardCell(
+              column,
+              column.id === 'status'
+                ? row.original.archived_at
+                  ? 'archived'
+                  : 'active'
+                : (getValue() as StandardCellValue),
+            ),
         }),
         id: column.id,
         header: column.label,
@@ -295,15 +325,7 @@ export function ClientsDataTable() {
 
   const visibleColumnIds = useMemo(() => {
     if (!configuredMetadata) return []
-    if (search.columns !== undefined)
-      return search.columns
-        .split(',')
-        .filter((id) =>
-          configuredMetadata.columns.some((column) => column.id === id),
-        )
-    return configuredMetadata.columns
-      .filter((column) => column.default_visible)
-      .map((column) => column.id)
+    return normalizeVisibleColumnIds(configuredMetadata.columns, search.columns)
   }, [configuredMetadata, search.columns])
   const visibility = useMemo<VisibilityState>(() => {
     const state = Object.fromEntries(

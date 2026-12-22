@@ -30,11 +30,13 @@ export function useClientsQuery(
   pageSize: number,
   filters: Record<string, string>,
   sort: ClientSort,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: clientsQueryKey(status, search, page, pageSize, filters, sort),
     queryFn: () =>
       listClients({ status, search, page, pageSize, filters, sort }),
+    enabled,
   })
 }
 

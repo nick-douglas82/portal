@@ -196,35 +196,77 @@ test('authenticated client list supports search, status filtering and empty stat
 
 test('metadata failures have an explicit retry path', async ({ page }) => {
   let metadataRequests = 0
+  let recordRequests = 0
   await page.route('**/api/user', async (route) =>
     route.fulfill({ json: authenticatedUser }),
   )
-  await page.route('**/api/clients/metadata', async (route) => {
-    metadataRequests += 1
-    if (metadataRequests === 1)
-      return route.fulfill({ status: 500, json: { message: 'Unavailable' } })
-    return route.fulfill({ json: clientMetadata })
+  await page.route('**/api/clients**', async (route) => {
+    if (route.request().url().endsWith('/metadata')) {
+      metadataRequests += 1
+      if (metadataRequests === 1)
+        return route.fulfill({ status: 500, json: { message: 'Unavailable' } })
+      return route.fulfill({ json: clientMetadata })
+    }
+    recordRequests += 1
+    return route.fulfill({
+      json: {
+        data: [clientRecord()],
+        meta: { current_page: 1, last_page: 1, total: 1 },
+        links: {},
+      },
+    })
   })
-  await page.route('**/api/clients**', async (route) =>
-    route.request().url().endsWith('/metadata')
-      ? ++metadataRequests === 1
-        ? route.fulfill({ status: 500, json: { message: 'Unavailable' } })
-        : route.fulfill({ json: clientMetadata })
-      : route.fulfill({
-          json: {
-            data: [clientRecord()],
-            meta: { current_page: 1, last_page: 1, total: 1 },
-            links: {},
-          },
-        }),
-  )
   await page.goto('/clients')
   await expect(
     page.getByText('Unable to load table configuration. Please try again.'),
   ).toBeVisible()
+  expect(recordRequests).toBe(0)
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible()
   expect(metadataRequests).toBe(2)
+})
+
+test('client status presentation follows archived_at', async ({ page }) => {
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({ json: authenticatedUser }),
+  )
+  await page.route('**/api/clients**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/metadata'))
+      return route.fulfill({ json: clientMetadata })
+    return route.fulfill({
+      json: {
+        data: [clientRecord({ archived_at: '2026-01-01T00:00:00Z' })],
+        meta: { current_page: 1, last_page: 1, total: 1 },
+        links: {},
+      },
+    })
+  })
+  await page.goto('/clients?status=all')
+  await expect(page.getByRole('columnheader', { name: 'Status' })).toBeVisible()
+  await expect(page.getByText('archived', { exact: true })).toBeVisible()
+})
+
+test('URL columns retain non-hideable metadata columns', async ({ page }) => {
+  await page.route('**/api/user', async (route) =>
+    route.fulfill({ json: authenticatedUser }),
+  )
+  await page.route('**/api/clients**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/metadata'))
+      return route.fulfill({ json: clientMetadata })
+    return route.fulfill({
+      json: {
+        data: [clientRecord()],
+        meta: { current_page: 1, last_page: 1, total: 1 },
+        links: {},
+      },
+    })
+  })
+  await page.goto('/clients?columns=email,email,unknown')
+  await expect(page.getByRole('columnheader', { name: 'Name' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Email' })).toBeVisible()
+  await expect(page).toHaveURL(/columns=name%2Cemail$/)
 })
 
 test('metadata controls standard renderers and rejects invalid web links', async ({
