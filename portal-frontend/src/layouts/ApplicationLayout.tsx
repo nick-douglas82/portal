@@ -174,12 +174,7 @@ export function ApplicationLayout() {
             </p>
           </div>
         </header>
-        <div
-          className={cn(
-            'mx-auto w-full min-w-0 space-y-4 p-6',
-            pageHeader.contentWidth === 'narrow' ? 'max-w-2xl' : 'max-w-7xl',
-          )}
-        >
+        <div className={cn('mx-auto w-full min-w-0 space-y-4 p-6')}>
           {logoutError && (
             <Alert variant="destructive">
               <AlertDescription>{logoutError}</AlertDescription>
