@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { ClientDetailView } from '../../../domains/clients/components/ClientDetailView'
+import { ClientDetailView } from '../../../domains/clients/views/ClientDetailView'
 
 function ClientDetailRoute() {
   return <ClientDetailView clientId={Number(Route.useParams().clientId)} />

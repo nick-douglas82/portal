@@ -427,16 +427,14 @@ export function ClientsDataTable() {
     )
   if (metadata.isError)
     return (
-      <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
-        <Alert variant="destructive">
-          <AlertDescription>
-            Unable to load table configuration. Please try again.
-            <Button variant="secondary" onClick={() => void metadata.refetch()}>
-              Retry
-            </Button>
-          </AlertDescription>
-        </Alert>
-      </main>
+      <Alert variant="destructive">
+        <AlertDescription>
+          Unable to load table configuration. Please try again.
+          <Button variant="secondary" onClick={() => void metadata.refetch()}>
+            Retry
+          </Button>
+        </AlertDescription>
+      </Alert>
     )
 
   const sortOptions = (configuredMetadata!.columns as readonly MetadataColumn[])
@@ -447,14 +445,7 @@ export function ClientsDataTable() {
     ])
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <Button
-          onClick={() => void navigate({ to: '/clients/new', search: {} })}
-        >
-          Add client
-        </Button>
-      </div>
+    <>
       <Card>
         <CardContent>
           <div className="flex flex-wrap items-end gap-4">
@@ -534,6 +525,6 @@ export function ClientsDataTable() {
           ariaLabel="Client pages"
         />
       )}
-    </main>
+    </>
   )
 }

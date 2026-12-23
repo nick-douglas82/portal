@@ -28,6 +28,11 @@ test('authenticated navigation renders the sidebar and keeps nested client route
       .getByRole('link', { name: 'Clients' }),
   ).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+  await expect(page.locator('main')).toHaveCount(1)
+  await expect(page.getByRole('main')).toHaveAttribute(
+    'data-slot',
+    'sidebar-inset',
+  )
   await expect(
     page.getByRole('link', { name: 'Clients' }).first(),
   ).toHaveAttribute('data-active', 'true')
@@ -57,6 +62,10 @@ test('login remains outside the authenticated sidebar shell', async ({
   await page.goto('/login')
 
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await expect(page.locator('main')).toHaveCount(1)
+  await expect(
+    page.getByRole('main').getByRole('heading', { name: 'Sign in' }),
+  ).toBeVisible()
   await expect(
     page.getByRole('button', { name: 'Toggle navigation' }),
   ).toHaveCount(0)

@@ -1,6 +1,5 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
-import { AuthLayout } from '../components/layouts/AuthLayout'
 import { currentUserQuery } from '../domains/users/queries/current-user'
 
 export const Route = createFileRoute('/_authenticated')({
@@ -11,5 +10,5 @@ export const Route = createFileRoute('/_authenticated')({
       throw redirect({ to: '/login' })
     }
   },
-  component: AuthLayout,
+  component: Outlet,
 })

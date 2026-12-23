@@ -8,11 +8,16 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 
-import { Alert, AlertDescription } from '../ui/Alert'
-import { ApplicationSidebar } from '../ApplicationSidebar'
-import { logout } from '../../domains/users/api'
-import { currentUserQueryKey } from '../../domains/users/queries/current-user'
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '../ui/sidebar'
+import { cn } from '../lib/utils'
+import { Alert, AlertDescription } from '../components/ui/Alert'
+import { ApplicationSidebar } from './ApplicationSidebar'
+import { logout } from '../domains/users/api'
+import { currentUserQueryKey } from '../domains/users/queries/current-user'
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from '../components/ui/sidebar'
 
 type Breadcrumb = {
   label: string
@@ -23,6 +28,7 @@ type PageHeader = {
   title: string
   description: string
   breadcrumbs: Breadcrumb[]
+  contentWidth?: 'narrow'
 }
 
 function getPageHeader(pathname: string): PageHeader {
@@ -48,6 +54,7 @@ function getPageHeader(pathname: string): PageHeader {
   if (pathname === '/clients/new') {
     return {
       title: 'Add client',
+      contentWidth: 'narrow',
       description: 'Create a new client record.',
       breadcrumbs: [
         { label: 'Dashboard', to: '/dashboard' },
@@ -60,6 +67,7 @@ function getPageHeader(pathname: string): PageHeader {
   if (/^\/clients\/[^/]+\/edit$/.test(pathname)) {
     return {
       title: 'Edit client',
+      contentWidth: 'narrow',
       description: 'Update the client record.',
       breadcrumbs: [
         { label: 'Dashboard', to: '/dashboard' },
@@ -166,12 +174,19 @@ export function ApplicationLayout() {
             </p>
           </div>
         </header>
-        {logoutError && (
-          <Alert variant="destructive">
-            <AlertDescription>{logoutError}</AlertDescription>
-          </Alert>
-        )}
-        <Outlet />
+        <div
+          className={cn(
+            'mx-auto w-full min-w-0 space-y-4 p-6',
+            pageHeader.contentWidth === 'narrow' ? 'max-w-2xl' : 'max-w-7xl',
+          )}
+        >
+          {logoutError && (
+            <Alert variant="destructive">
+              <AlertDescription>{logoutError}</AlertDescription>
+            </Alert>
+          )}
+          <Outlet />
+        </div>
       </SidebarInset>
     </SidebarProvider>
   )

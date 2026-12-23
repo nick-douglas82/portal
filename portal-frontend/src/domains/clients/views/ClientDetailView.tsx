@@ -17,7 +17,7 @@ import {
   useUpdateContactMutation,
 } from '../mutations'
 import { useClientQuery, useContactsQuery } from '../queries'
-import { ContactForm } from './ContactForm'
+import { ContactForm } from '../components/ContactForm'
 
 export function ClientDetailView({ clientId }: { clientId: number }) {
   const navigate = useNavigate()
@@ -32,27 +32,21 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
   const deleteContact = useDeleteContactMutation(clientId)
   const createContact = useCreateContactMutation(clientId)
   if (client.isLoading)
-    return (
-      <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
-        <p className="py-4 text-muted-foreground">Loading client…</p>
-      </main>
-    )
+    return <p className="py-4 text-muted-foreground">Loading client…</p>
   if (client.isError || !client.data)
     return (
-      <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
-        <Alert variant="destructive">
-          <AlertDescription>
-            Unable to load this client.
-            <Button variant="secondary" onClick={() => void client.refetch()}>
-              Retry
-            </Button>
-          </AlertDescription>
-        </Alert>
-      </main>
+      <Alert variant="destructive">
+        <AlertDescription>
+          Unable to load this client.
+          <Button variant="secondary" onClick={() => void client.refetch()}>
+            Retry
+          </Button>
+        </AlertDescription>
+      </Alert>
     )
   const current = client.data
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
+    <>
       <Link className="text-sm underline underline-offset-4" to="/clients">
         ← All clients
       </Link>
@@ -232,7 +226,7 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
           </CardContent>
         </Card>
       </div>
-    </main>
+    </>
   )
 }
 

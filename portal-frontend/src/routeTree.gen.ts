@@ -9,8 +9,9 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
-import { Route as LoginRouteImport } from './routes/login'
+import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthenticatedApplicationRouteImport } from './routes/_authenticated/_application'
 import { Route as AuthenticatedApplicationClientsRouteImport } from './routes/_authenticated/_application/clients'
 import { Route as AuthenticatedApplicationDashboardRouteImport } from './routes/_authenticated/_application/dashboard'
@@ -19,14 +20,18 @@ import { Route as AuthenticatedApplicationClientsClientIdRouteImport } from './r
 import { Route as AuthenticatedApplicationClientsNewRouteImport } from './routes/_authenticated/_application/clients.new'
 import { Route as AuthenticatedApplicationClientsClientIdEditRouteImport } from './routes/_authenticated/_application/clients.$clientId.edit'
 
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LoginRoute = LoginRouteImport.update({
+const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthRoute,
 } as any)
 const AuthenticatedApplicationRoute =
   AuthenticatedApplicationRouteImport.update({
@@ -72,7 +77,7 @@ const AuthenticatedApplicationClientsClientIdEditRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedApplicationRouteWithChildren
-  '/login': typeof LoginRoute
+  '/login': typeof AuthLoginRoute
   '/clients': typeof AuthenticatedApplicationClientsRouteWithChildren
   '/dashboard': typeof AuthenticatedApplicationDashboardRoute
   '/clients/$clientId': typeof AuthenticatedApplicationClientsClientIdRouteWithChildren
@@ -82,7 +87,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedApplicationRouteWithChildren
-  '/login': typeof LoginRoute
+  '/login': typeof AuthLoginRoute
   '/dashboard': typeof AuthenticatedApplicationDashboardRoute
   '/clients/$clientId': typeof AuthenticatedApplicationClientsClientIdRouteWithChildren
   '/clients/new': typeof AuthenticatedApplicationClientsNewRoute
@@ -91,8 +96,9 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_auth': typeof AuthRouteWithChildren
   '/_authenticated': typeof AuthenticatedRouteWithChildren
-  '/login': typeof LoginRoute
+  '/_auth/login': typeof AuthLoginRoute
   '/_authenticated/_application': typeof AuthenticatedApplicationRouteWithChildren
   '/_authenticated/_application/clients': typeof AuthenticatedApplicationClientsRouteWithChildren
   '/_authenticated/_application/dashboard': typeof AuthenticatedApplicationDashboardRoute
@@ -123,8 +129,9 @@ export interface FileRouteTypes {
     | '/clients/$clientId/edit'
   id:
     | '__root__'
+    | '/_auth'
     | '/_authenticated'
-    | '/login'
+    | '/_auth/login'
     | '/_authenticated/_application'
     | '/_authenticated/_application/clients'
     | '/_authenticated/_application/dashboard'
@@ -135,12 +142,19 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  AuthRoute: typeof AuthRouteWithChildren
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
-  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
@@ -148,12 +162,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/login': {
-      id: '/login'
+    '/_auth/login': {
+      id: '/_auth/login'
       path: '/login'
       fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_authenticated/_application': {
       id: '/_authenticated/_application'
@@ -206,6 +220,16 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthRouteChildren {
+  AuthLoginRoute: typeof AuthLoginRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthLoginRoute: AuthLoginRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface AuthenticatedApplicationClientsClientIdRouteChildren {
   AuthenticatedApplicationClientsClientIdEditRoute: typeof AuthenticatedApplicationClientsClientIdEditRoute
@@ -274,8 +298,8 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
+  AuthRoute: AuthRouteWithChildren,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
-  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

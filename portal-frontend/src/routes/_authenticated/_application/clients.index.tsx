@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { ClientsDataTable } from '../../../domains/clients/components/ClientsDataTable'
+import { ClientsView } from '../../../domains/clients/views/ClientsView'
 
 export type ClientSearch = {
   search?: string
@@ -28,5 +28,5 @@ function parseClientSearch(search: Record<string, unknown>): ClientSearch {
 
 export const Route = createFileRoute('/_authenticated/_application/clients/')({
   validateSearch: parseClientSearch,
-  component: ClientsDataTable,
+  component: ClientsView,
 })

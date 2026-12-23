@@ -186,6 +186,7 @@ test('authenticated client list supports search, status filtering and empty stat
   )
   await page.goto('/clients')
   await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible()
+  await expect(page.locator('main')).toHaveCount(1)
   await expect(page.getByRole('table')).toHaveAttribute('data-slot', 'table')
   await expect(
     page.getByRole('link', { name: 'Acme', exact: true }),

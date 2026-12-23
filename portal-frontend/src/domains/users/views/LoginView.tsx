@@ -46,7 +46,7 @@ export function LoginView() {
   }
 
   return (
-    <main className="mx-auto max-w-sm space-y-4 p-6">
+    <>
       <h1 className="text-2xl font-semibold">Sign in</h1>
       <form className="grid gap-4" onSubmit={handleSubmit}>
         <label className="grid gap-2 text-sm font-medium">
@@ -81,6 +81,6 @@ export function LoginView() {
           {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
-    </main>
+    </>
   )
 }

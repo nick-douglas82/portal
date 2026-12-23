@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { EditClientView } from '../../../domains/clients/components/ClientEditorView'
+import { EditClientView } from '../../../domains/clients/views/ClientEditorView'
 
 function ClientEditRoute() {
   return <EditClientView clientId={Number(Route.useParams().clientId)} />

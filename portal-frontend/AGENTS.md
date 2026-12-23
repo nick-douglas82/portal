@@ -10,6 +10,8 @@ Follow the root AGENTS.md. Use the existing React, TypeScript, Vite, Tailwind, s
 - Use official shadcn Table, Select, DropdownMenu and other appropriate primitives, not styled native substitutes. Preserve accessibility, keyboard interaction and responsive behavior.
 
 ## Application code
+- Route-level screens belong in `src/domains/<domain>/views/`; domain-specific reusable components belong in that domain's `components/`. Reserve `src/components/` for shared components. Keep route files focused on routing and view composition.
+- `src/layouts/ApplicationLayout.tsx` and `AuthLayout.tsx` own the shell, page padding, content width and main landmarks. Views render feature content only; do not duplicate page wrappers or nest `<main>` elements. Public auth routes use the pathless `_auth` layout; protected routes use the authenticated application layout.
 - TypeScript: no `any`, double casts, non-null assertions or suppression directives to bypass type safety. Use generated OpenAPI types for API contracts; do not duplicate them. Keep handwritten Axios requests and TanStack Query.
 - Keep components focused and composable. Separate UI from feature logic; avoid speculative abstractions, derived state and unnecessary effects or memoisation.
 - TanStack Query owns server state and invalidation; TanStack Router owns validated URL state. Do not duplicate server state in local storage.
