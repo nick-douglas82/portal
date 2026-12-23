@@ -449,10 +449,6 @@ export function ClientsDataTable() {
   return (
     <main className="mx-auto w-full max-w-7xl space-y-4 p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-sm text-muted-foreground">Workspace</p>
-          <h1 className="text-2xl font-semibold">Clients</h1>
-        </div>
         <Button
           onClick={() => void navigate({ to: '/clients/new', search: {} })}
         >

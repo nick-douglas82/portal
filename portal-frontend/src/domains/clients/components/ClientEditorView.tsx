@@ -16,8 +16,6 @@ export function NewClientView() {
   const mutation = useCreateClientMutation()
   return (
     <main className="mx-auto w-full max-w-2xl space-y-4 p-6">
-      <p className="text-sm text-muted-foreground">Clients</p>
-      <h1 className="text-2xl font-semibold">Add client</h1>
       <ClientForm
         submitLabel="Create client"
         onSubmit={async (input) => {
@@ -56,14 +54,6 @@ export function EditClientView({ clientId }: { clientId: number }) {
     )
   return (
     <main className="mx-auto w-full max-w-2xl space-y-4 p-6">
-      <a
-        className="text-sm underline underline-offset-4"
-        href={`/clients/${clientId}`}
-      >
-        ← Back to client
-      </a>
-      <p className="text-sm text-muted-foreground">Clients</p>
-      <h1 className="text-2xl font-semibold">Edit {query.data.name}</h1>
       <ClientForm
         client={query.data}
         submitLabel="Save changes"
