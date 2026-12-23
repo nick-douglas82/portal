@@ -230,7 +230,7 @@ test('metadata failures have an explicit retry path', async ({ page }) => {
   expect(recordRequests).toBe(0)
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible()
-  expect(metadataRequests).toBe(2)
+  await expect.poll(() => metadataRequests).toBe(2)
 })
 
 test('record failures do not render an empty state and can be retried', async ({
