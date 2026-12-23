@@ -59,7 +59,7 @@ export function ClientDetailView({ clientId }: { clientId: number }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">{current.type}</p>
-          <h1 className="text-2xl font-semibold">{current.name}</h1>
+          <h2 className="text-2xl font-semibold">{current.name}</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!archived && (

@@ -15,19 +15,30 @@ test('authenticated navigation renders the sidebar and keeps nested client route
   await page.goto('/clients/new')
 
   await expect(page.getByRole('link', { name: 'Portal' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Clients' })).toHaveAttribute(
-    'data-active',
-    'true',
-  )
+  await expect(
+    page.getByRole('link', { name: 'Dashboard' }).first(),
+  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Add client' })).toBeVisible()
+  await expect(
+    page.getByText('Create a new client record.', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Breadcrumb' })
+      .getByRole('link', { name: 'Clients' }),
+  ).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+  await expect(
+    page.getByRole('link', { name: 'Clients' }).first(),
+  ).toHaveAttribute('data-active', 'true')
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('link', { name: 'Dashboard' }).first().click()
   await expect(page).toHaveURL(/\/dashboard$/)
-  await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
-    'data-active',
-    'true',
-  )
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Dashboard' }).first(),
+  ).toHaveAttribute('data-active', 'true')
 })
 
 test('sidebar opens from the mobile navigation trigger', async ({ page }) => {
