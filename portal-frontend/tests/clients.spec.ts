@@ -440,11 +440,34 @@ test('client list uses metadata, server-side params, and restores URL state', as
   await expect(typeFilter).toHaveText('Individual')
   await expect(page.getByLabel('Sort by')).toHaveText('Email (Z–A)')
   await expect(page.getByLabel('Search clients')).toHaveValue('updated')
+  await page.getByRole('button', { name: 'Visible columns' }).click()
+  const emailColumn = page.getByRole('menuitemcheckbox', { name: 'Email' })
+  const typeColumn = page.getByRole('menuitemcheckbox', { name: 'Type' })
+  await expect(emailColumn).toBeChecked()
+  await expect(typeColumn).not.toBeChecked()
   await expect(
-    page.getByRole('checkbox', { name: 'Toggle Email column visibility' }),
+    page.getByRole('menuitemcheckbox', { name: 'Actions' }),
+  ).toBeDisabled()
+  await typeColumn.press('Enter')
+  await expect(typeColumn).toBeChecked()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await expect(page).toHaveURL(
+    /status=active&search=updated&page=1&pageSize=1&type=individual&sort=-email&columns=name%2Ctype%2Cemail$/,
+  )
+  await emailColumn.press('Enter')
+  await expect(emailColumn).not.toBeChecked()
+  await expect(page).toHaveURL(
+    /status=active&search=updated&page=1&pageSize=1&type=individual&sort=-email&columns=name%2Ctype$/,
+  )
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await page.getByRole('button', { name: 'Visible columns' }).click()
+  await expect(
+    page.getByRole('menuitemcheckbox', { name: 'Type' }),
   ).toBeChecked()
   await expect(
-    page.getByRole('checkbox', { name: 'Toggle Type column visibility' }),
+    page.getByRole('menuitemcheckbox', { name: 'Email' }),
   ).not.toBeChecked()
   await expect
     .poll(() => recordRequests.at(-1)?.searchParams.get('sort'))
