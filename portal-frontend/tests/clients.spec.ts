@@ -87,6 +87,7 @@ const clientMetadata = {
       label: 'Type',
       type: 'select',
       options: [
+        { value: 'all', label: 'All types' },
         { value: 'company', label: 'Company' },
         { value: 'individual', label: 'Individual' },
       ],
@@ -138,6 +139,7 @@ test('authenticated client list supports search, status filtering and empty stat
   page,
 }) => {
   let requestedStatus = ''
+  let requestedType = ''
   await page.route('**/api/user', async (route) =>
     route.fulfill({
       json: { data: { id: 1, name: 'Taylor', email: 'taylor@example.com' } },
@@ -148,6 +150,7 @@ test('authenticated client list supports search, status filtering and empty stat
     if (url.pathname.endsWith('/metadata'))
       return route.fulfill({ json: clientMetadata })
     requestedStatus = url.searchParams.get('status') ?? ''
+    requestedType = url.searchParams.get('filter[type]') ?? ''
     if (url.searchParams.get('search') === 'missing')
       return route.fulfill({
         json: {
@@ -187,6 +190,8 @@ test('authenticated client list supports search, status filtering and empty stat
   await expect(
     page.getByRole('link', { name: 'Acme', exact: true }),
   ).toBeVisible()
+  await expect.poll(() => requestedType).toBe('')
+  await expect(page.getByLabel('Type', { exact: true })).toHaveText('All types')
   await page.getByLabel('Status', { exact: true }).click()
   await page.getByRole('option', { name: 'Archived' }).click()
   await expect.poll(() => requestedStatus).toBe('archived')

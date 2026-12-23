@@ -137,6 +137,15 @@ function getFilterValue(
     : ''
 }
 
+function getFilterDisplayValue(
+  filter: MetadataFilter,
+  search: { status?: string; type?: string },
+): string {
+  const value = getFilterValue(filter, search)
+  if (value !== '') return value
+  return filter.options.some((option) => option.value === 'all') ? 'all' : ''
+}
+
 function ClientActions({
   row,
   actions,
@@ -464,7 +473,7 @@ export function ClientsDataTable() {
               <DataTableFilter
                 key={filter.id}
                 label={filter.label}
-                value={getFilterValue(filter, search)}
+                value={getFilterDisplayValue(filter, search)}
                 options={filter.options}
                 onChange={(value) =>
                   updateSearch({
