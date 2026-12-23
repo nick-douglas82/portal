@@ -451,10 +451,14 @@ test('client list uses metadata, server-side params, and restores URL state', as
   await typeColumn.press('Enter')
   await expect(typeColumn).toBeChecked()
   await expect(page.getByRole('menu')).toBeVisible()
-  await expect(page).toHaveURL(/columns=name%2Ctype%2Cemail/)
+  await expect(page).toHaveURL(
+    /status=active&search=updated&page=1&pageSize=1&type=individual&sort=-email&columns=name%2Ctype%2Cemail$/,
+  )
   await emailColumn.press('Enter')
   await expect(emailColumn).not.toBeChecked()
-  await expect(page).toHaveURL(/columns=name%2Ctype/)
+  await expect(page).toHaveURL(
+    /status=active&search=updated&page=1&pageSize=1&type=individual&sort=-email&columns=name%2Ctype$/,
+  )
   await expect(page.getByRole('menu')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.reload()
