@@ -1,6 +1,12 @@
 import type { RowData, Table } from '@tanstack/react-table'
 
-import { Checkbox } from '../ui/checkbox'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu'
+import { Button } from '../ui/Button'
 
 export function DataTableColumnVisibility<TData extends RowData>({
   table,
@@ -11,28 +17,32 @@ export function DataTableColumnVisibility<TData extends RowData>({
 }) {
   const dataColumns = table.getAllLeafColumns()
   return (
-    <fieldset className="flex flex-wrap gap-3">
-      <legend>{label}</legend>
-      {dataColumns.map((column) => {
-        const columnLabel = String(
-          (column.columnDef.meta as { label?: string } | undefined)?.label ??
-            column.id,
-        )
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline">{label}</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {dataColumns.map((column) => {
+          const columnLabel = String(
+            (column.columnDef.meta as { label?: string } | undefined)?.label ??
+              column.id,
+          )
 
-        return (
-          <label key={column.id} className="flex items-center gap-2 text-sm">
-            <Checkbox
-              aria-label={`Toggle ${columnLabel} column visibility`}
+          return (
+            <DropdownMenuCheckboxItem
+              key={column.id}
               checked={column.getIsVisible()}
               disabled={!column.getCanHide()}
+              onSelect={(event) => event.preventDefault()}
               onCheckedChange={(checked) =>
                 column.toggleVisibility(checked === true)
               }
-            />
-            {columnLabel}
-          </label>
-        )
-      })}
-    </fieldset>
+            >
+              {columnLabel}
+            </DropdownMenuCheckboxItem>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

@@ -440,11 +440,12 @@ test('client list uses metadata, server-side params, and restores URL state', as
   await expect(typeFilter).toHaveText('Individual')
   await expect(page.getByLabel('Sort by')).toHaveText('Email (Z–A)')
   await expect(page.getByLabel('Search clients')).toHaveValue('updated')
+  await page.getByRole('button', { name: 'Visible columns' }).click()
   await expect(
-    page.getByRole('checkbox', { name: 'Toggle Email column visibility' }),
+    page.getByRole('menuitemcheckbox', { name: 'Email' }),
   ).toBeChecked()
   await expect(
-    page.getByRole('checkbox', { name: 'Toggle Type column visibility' }),
+    page.getByRole('menuitemcheckbox', { name: 'Type' }),
   ).not.toBeChecked()
   await expect
     .poll(() => recordRequests.at(-1)?.searchParams.get('sort'))
