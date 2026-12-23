@@ -87,6 +87,7 @@ const clientMetadata = {
       label: 'Type',
       type: 'select',
       options: [
+        { value: 'all', label: 'All types' },
         { value: 'company', label: 'Company' },
         { value: 'individual', label: 'Individual' },
       ],
@@ -138,6 +139,7 @@ test('authenticated client list supports search, status filtering and empty stat
   page,
 }) => {
   let requestedStatus = ''
+  let requestedType = ''
   await page.route('**/api/user', async (route) =>
     route.fulfill({
       json: { data: { id: 1, name: 'Taylor', email: 'taylor@example.com' } },
@@ -148,6 +150,7 @@ test('authenticated client list supports search, status filtering and empty stat
     if (url.pathname.endsWith('/metadata'))
       return route.fulfill({ json: clientMetadata })
     requestedStatus = url.searchParams.get('status') ?? ''
+    requestedType = url.searchParams.get('filter[type]') ?? ''
     if (url.searchParams.get('search') === 'missing')
       return route.fulfill({
         json: {
@@ -187,7 +190,10 @@ test('authenticated client list supports search, status filtering and empty stat
   await expect(
     page.getByRole('link', { name: 'Acme', exact: true }),
   ).toBeVisible()
-  await page.getByLabel('Status', { exact: true }).selectOption('archived')
+  await expect.poll(() => requestedType).toBe('')
+  await expect(page.getByLabel('Type', { exact: true })).toHaveText('All types')
+  await page.getByLabel('Status', { exact: true }).click()
+  await page.getByRole('option', { name: 'Archived' }).click()
   await expect.poll(() => requestedStatus).toBe('archived')
   await page.getByLabel('Search clients').fill('missing')
   await expect(
@@ -408,16 +414,19 @@ test('client list uses metadata, server-side params, and restores URL state', as
   expect(initialRequest?.searchParams.get('per_page')).toBe('1')
   expect(initialRequest?.searchParams.get('filter[type]')).toBe('company')
   expect(initialRequest?.searchParams.get('sort')).toBe('-name')
-  await expect(page.getByLabel('Status', { exact: true })).toHaveValue(
-    'archived',
+  await expect(page.getByLabel('Status', { exact: true })).toHaveText(
+    'Archived',
   )
-  await expect(typeFilter).toHaveValue('company')
-  await expect(page.getByLabel('Sort by')).toHaveValue('-name')
+  await expect(typeFilter).toHaveText('Company')
+  await expect(page.getByLabel('Sort by')).toHaveText('Name (Z–A)')
   await expect(page.getByLabel('Search clients')).toHaveValue('acme')
 
-  await page.getByLabel('Status', { exact: true }).selectOption('active')
-  await typeFilter.selectOption('individual')
-  await page.getByLabel('Sort by').selectOption('-email')
+  await page.getByLabel('Status', { exact: true }).click()
+  await page.getByRole('option', { name: 'Active' }).click()
+  await typeFilter.click()
+  await page.getByRole('option', { name: 'Individual' }).click()
+  await page.getByLabel('Sort by').click()
+  await page.getByRole('option', { name: 'Email (Z–A)' }).click()
   await page.getByLabel('Search clients').fill('updated')
   await expect(page).toHaveURL(
     /status=active.*search=updated.*page=1.*type=individual.*sort=-email.*columns=name%2Cemail/,
@@ -426,9 +435,9 @@ test('client list uses metadata, server-side params, and restores URL state', as
   await expect(page.getByRole('columnheader', { name: 'Type' })).toHaveCount(0)
 
   await page.reload()
-  await expect(page.getByLabel('Status', { exact: true })).toHaveValue('active')
-  await expect(typeFilter).toHaveValue('individual')
-  await expect(page.getByLabel('Sort by')).toHaveValue('-email')
+  await expect(page.getByLabel('Status', { exact: true })).toHaveText('Active')
+  await expect(typeFilter).toHaveText('Individual')
+  await expect(page.getByLabel('Sort by')).toHaveText('Email (Z–A)')
   await expect(page.getByLabel('Search clients')).toHaveValue('updated')
   await expect(
     page.getByRole('checkbox', { name: 'Toggle Email column visibility' }),
@@ -463,7 +472,7 @@ test('invalid URL sort values normalize before loading clients', async ({
   })
 
   await page.goto('/clients?sort=invalid')
-  await expect(page.getByLabel('Sort by')).toHaveValue('name')
+  await expect(page.getByLabel('Sort by')).toHaveText('Name (A–Z)')
   await expect(page).toHaveURL(/sort=name/)
   await expect
     .poll(() => recordRequests.at(-1)?.searchParams.get('sort'))
@@ -701,7 +710,8 @@ test('creating a client sends the typed payload', async ({ page }) => {
     return route.fulfill({ json: { data: [], meta: {}, links: {} } })
   })
   await page.goto('/clients/new')
-  await page.getByLabel('Client type').selectOption('individual')
+  await page.getByLabel('Client type').click()
+  await page.getByRole('option', { name: 'Individual' }).click()
   await page.getByLabel('Name').fill('Taylor Client')
   await page.getByLabel('Email').fill('client@example.com')
   await page.getByRole('button', { name: 'Create client' }).click()

@@ -8,7 +8,13 @@ import type {
 import { Button } from '../../../components/ui/Button'
 import { Textarea } from '../../../components/ui/textarea'
 import { Input } from '../../../components/ui/Input'
-import { Select } from '../../../components/ui/Select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../components/ui/Select'
 import { Alert, AlertDescription } from '../../../components/ui/Alert'
 
 type ClientFormProps = {
@@ -89,10 +95,15 @@ export function ClientForm({
         Client type
         <Select
           value={values.type}
-          onChange={(event) => update('type', event.target.value)}
+          onValueChange={(value) => update('type', value)}
         >
-          <option value="company">Company</option>
-          <option value="individual">Individual</option>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="company">Company</SelectItem>
+            <SelectItem value="individual">Individual</SelectItem>
+          </SelectContent>
         </Select>
       </label>
       <label className="grid gap-2 text-sm font-medium">
